@@ -20,7 +20,8 @@
 | code | HTTP | ความหมาย |
 |---|---|---|
 | `no_identity` | 401 | ไม่มี header ตัวตนผู้ป่วย |
-| `not_registered` | 403 | ยังไม่ยินยอม/กรอกข้อมูล |
+| `no_consent` | 403 | ยังไม่ได้ยินยอม (ต้องเรียก `POST /consent` ก่อน `POST /register`) |
+| `not_registered` | 403 | ยังไม่ได้กรอกข้อมูลตัวตน (HN หรือ ชื่อ/เบอร์/เลขบัตร) |
 | `bad_input` | 400 | ข้อมูลไม่ถูกต้อง (`message` บอกว่าช่องไหน) |
 | `bad_token` | 400 | รหัสสุ่มคัดกรองไม่ถูกต้อง |
 | `no_package` | 400 | ยังไม่มีแพ็กเกจจากการคัดกรอง |
@@ -53,19 +54,28 @@
   "has_slip": false, "can_cancel": true, "created_at": "2026-12-10T09:09" }
 
 // AdminBooking = Booking + ช่องต่อไปนี้
-{ "patient": { "full_name": "…", "phone": "08…", "hn": null, "national_id": "xxxxxxxxx0708" },  // เต็ม 13 หลักเฉพาะ GET /admin/bookings/{id}
+{ "patient": { "display_name": "…",            // ชื่อ-นามสกุล หรือ "HN 6812345" ถ้าผู้ป่วยให้แค่ HN
+               "identity_method": "id_card",   // "hn" | "id_card"
+               "full_name": "…", "phone": "08…", "hn": null,        // ผู้ป่วยแบบ HN: full_name/phone/national_id เป็น null
+               "national_id": "xxxxxxxxx0708" },                    // เต็ม 13 หลักเฉพาะ GET /admin/bookings/{id}
   "medhis_keyed_at": null, "slip_sent_at": null, "canceled_at": null, "medhis_canceled_at": null,
   "cancel_reason": null,            // ป้ายภาษาไทยของเหตุผล หรือ null
   "cancel_hours_before": null, "wants_reschedule": null, "medhis_cancel_needed": false }
 ```
 
 ## ผู้ป่วย
+ลำดับ (2026-12-10): **คัดกรองก่อน** (Quick Reply → `POST /screening/session` → เว็บคัดกรอง) แล้วจึงเปิด mini app จาก Rich Menu
+ครั้งแรก mini app ขอ consent (`POST /consent`) แล้วขอข้อมูลตัวตน (`POST /register`: HN ก่อน ถ้าไม่มีจึงเป็นชื่อ เบอร์โทร เลขบัตร)
+frontend ตัดสินหน้าจอจาก `GET /me`: `consented=false` → หน้ายินยอม · `registered=false` → หน้าข้อมูลตัวตน · นอกนั้น → หน้าแพ็กเกจ/นัด
+เส้นทาง `/my/*` และ `/booking/*` ต้องลงทะเบียนแล้ว (ไม่งั้น `not_registered`)
+
 | Method + path | Body | ตอบ (200) |
 |---|---|---|
 | `GET /health` | – | `{status, db_mode: "mongo"\|"memory", time}` (ไม่ต้องมีตัวตน) |
-| `GET /me` | – | ยังไม่ลงทะเบียน `{registered: false}` · ลงแล้ว `{registered: true, full_name, screening_token, has_packages, has_booking}` |
-| `POST /register` | `{full_name, phone, national_id, consent: true}` | `{screening_token}` |
-| `POST /screening/session` | – | `{screening_token}` (รหัสใหม่สำหรับทำแบบคัดกรองอีกครั้ง) |
+| `GET /me` | – | `{consented, registered, display_name\|null, has_packages, has_booking}` |
+| `POST /screening/session` | – | `{screening_token}` — Quick Reply "แบบคัดกรองสุขภาพ" **ไม่ต้องยินยอมหรือลงทะเบียนก่อน** ต้องมีแค่ header ตัวตน |
+| `POST /consent` | `{consent: true}` | `{consented: true}` — ครั้งแรกที่เปิด mini app |
+| `POST /register` | มี HN: `{hn}` · ไม่มี HN: `{full_name, phone, national_id}` | `{registered: true, display_name}` (ต้องยินยอมก่อน ไม่งั้น `no_consent`) |
 | `GET /my/packages` | – | `{packages: Package[], needs_blood, needs_fasting, notes: string[]}` |
 | `GET /booking/days` | – | ดูด้านล่าง |
 | `POST /booking/hold` | `{date, session}` | `{date, session, expires_at, now}` |

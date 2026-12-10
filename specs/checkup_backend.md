@@ -51,7 +51,8 @@ Python 3.11 · FastAPI · MongoDB (pymongo) · Redis (session เจ้าหน
 | ยกเลิกได้ก่อนเวลาเริ่มช่วง / งานยกเลิก MEDHIS | `checkup_booking.py: can_cancel` · `service.py: cancel, mark_medhis_canceled` |
 | เจาะเลือด/งดอาหารของผู้ป่วย | `service.py: selected_packages, needs_of` (อ่านจาก `checkup_items`) |
 | ข้อความผิดพลาดภาษาไทย | `service.py: MESSAGES` |
-| ตรวจข้อมูลลงทะเบียน | `service.py: register` · เลขบัตร `db.py: valid_thai_id` |
+| ลำดับ: คัดกรองก่อน → consent ครั้งแรก → ตัวตน | `service.py: new_screening_session, give_consent, register` · `api.py: me` บอกสถานะให้ frontend |
+| ตัวตน: HN ก่อน ไม่มีจึงเป็นชื่อ/เบอร์/เลขบัตร | `service.py: register` (HN ไม่ได้ตรวจกับ MEDHIS) · เลขบัตร `db.py: valid_thai_id` |
 | ตรวจค่าตั้งค่าจากแอดมิน | `service.py: update_config, set_override` |
 
 ## 4. การกันจองซ้อน (ส่วนที่ห้ามแก้โดยไม่เข้าใจ)

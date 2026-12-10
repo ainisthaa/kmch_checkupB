@@ -55,17 +55,21 @@ def H(uid):
     return {"X-Line-User-Id": f"demo-user-{uid}"}
 
 
-def join(c, uid, codes=("PKG_U30",)):
-    """register + screening result"""
-    r = c.post("/api/register", headers=H(uid), json={"full_name": f"ผู้ทดสอบ {uid}", "phone": "0812345678",
-                                                      "national_id": thai_id(1000 + uid), "consent": True})
+def join(c, uid, codes=("PKG_U30",), hn=None):
+    """the real order: screening first (no identity), then consent + identity in the mini app"""
+    r = c.post("/api/screening/session", headers=H(uid))
     assert r.status_code == 200, r.text
     r = c.post("/api/screening/mock", json={"token": r.json()["screening_token"], "package_codes": list(codes)})
     assert r.status_code == 200, r.text
+    assert c.post("/api/consent", headers=H(uid), json={"consent": True}).status_code == 200
+    body = {"hn": hn} if hn else {"full_name": f"ผู้ทดสอบ {uid}", "phone": "0812345678",
+                                  "national_id": thai_id(1000 + uid)}
+    r = c.post("/api/register", headers=H(uid), json=body)
+    assert r.status_code == 200, r.text
 
 
-def book(c, uid, day=FRI, session="AM", codes=("PKG_U30",)):
-    join(c, uid, codes)
+def book(c, uid, day=FRI, session="AM", codes=("PKG_U30",), hn=None):
+    join(c, uid, codes, hn)
     r = c.post("/api/booking/hold", headers=H(uid), json={"date": day, "session": session})
     if r.status_code != 200:
         return r
@@ -80,20 +84,48 @@ def code(r):
     return r.json()["detail"]["code"]
 
 
-def test_register_validation_and_me(c):
+def test_screening_first_then_consent_then_identity(c):
     assert c.get("/api/me").status_code == 401                         # no identity header
-    assert c.get("/api/me", headers=H(1)).json() == {"registered": False}
-    assert c.get("/api/my/packages", headers=H(1)).status_code == 403  # must register first
-    bad = {"full_name": "ก ข", "phone": "0812345678", "national_id": "1234567890123", "consent": True}
-    assert c.post("/api/register", headers=H(1), json=bad).status_code == 400          # bad check digit
-    ok = {**bad, "national_id": thai_id(7)}
-    assert c.post("/api/register", headers=H(1), json={**ok, "consent": False}).status_code == 400
-    assert c.post("/api/register", headers=H(1), json=ok).status_code == 200
+    assert c.get("/api/me", headers=H(1)).json() == {"consented": False, "registered": False, "display_name": None,
+                                                     "has_packages": False, "has_booking": False}
+    # 1) Quick Reply: the screening needs neither consent nor identity
+    token = c.post("/api/screening/session", headers=H(1)).json()["screening_token"]
+    assert c.post("/api/screening/mock", json={"token": token, "package_codes": ["PKG_U30"]}).status_code == 200
     me = c.get("/api/me", headers=H(1)).json()
-    assert me["registered"] and not me["has_packages"] and me["screening_token"]
-    # the national ID is stored encrypted, never in plain text
+    assert me["has_packages"] and not me["consented"] and not me["registered"]
+    assert c.app.state.db.patients.count_documents({}) == 0             # nothing about the person is stored yet
+    assert c.get("/api/my/packages", headers=H(1)).status_code == 403  # the mini app needs consent + identity
+    # 2) Rich Menu, first time: consent, then identity
+    ok = {"full_name": "ก ข", "phone": "0812345678", "national_id": thai_id(7)}
+    assert code(c.post("/api/register", headers=H(1), json=ok)) == "no_consent"
+    assert c.post("/api/consent", headers=H(1), json={"consent": False}).status_code == 400
+    assert c.post("/api/consent", headers=H(1), json={"consent": True}).status_code == 200
+    assert c.post("/api/register", headers=H(1), json={**ok, "national_id": "1234567890123"}).status_code == 400
+    assert c.post("/api/register", headers=H(1), json={}).status_code == 400            # neither HN nor name
+    assert c.post("/api/register", headers=H(1), json=ok).json() == {"registered": True, "display_name": "ก ข"}
+    me = c.get("/api/me", headers=H(1)).json()
+    assert me["consented"] and me["registered"] and me["has_packages"]
+    # the screening done before registration is now the patient's package
+    assert [p["code"] for p in c.get("/api/my/packages", headers=H(1)).json()["packages"]] == ["PKG_U30"]
     p = c.app.state.db.patients.find_one({"line_user_id": "demo-user-1"})
-    assert thai_id(7) not in str(p) and dbm.decrypt_id(p["national_id_enc"]) == thai_id(7)
+    assert thai_id(7) not in str(p) and dbm.decrypt_id(p["national_id_enc"]) == thai_id(7)   # stored encrypted
+    assert p["identity_method"] == "id_card" and p["hn"] is None
+
+
+def test_patient_with_hn_gives_only_the_hn(c):
+    assert c.post("/api/consent", headers=H(2), json={"consent": True}).status_code == 200
+    assert c.post("/api/register", headers=H(2), json={"hn": "12"}).status_code == 400    # too short
+    assert c.post("/api/register", headers=H(2), json={"hn": " 6812345 "}).json() == {
+        "registered": True, "display_name": "HN 6812345"}
+    p = c.app.state.db.patients.find_one({"line_user_id": "demo-user-2"})
+    assert p["hn"] == "6812345" and p["identity_method"] == "hn" and p["national_id_enc"] is None
+    # and the HN patient can book; staff see the HN, no name and no national ID
+    b = book(c, 3, hn="6800001").json()
+    assert b["status"] == "pending_staff"
+    login(c)
+    row = c.get(f"/api/admin/bookings/{b['id']}").json()["patient"]
+    assert row["hn"] == "6800001" and row["display_name"] == "HN 6800001" and row["national_id"] is None
+    assert row["identity_method"] == "hn"
 
 
 def test_fasting_package_flow(c):

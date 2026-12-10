@@ -87,7 +87,7 @@ def line_id(x_line_user_id: str | None = Header(default=None)) -> str:
 
 def patient_dep(request: Request, lid: str = Depends(line_id)) -> dict:
     p = request.app.state.db.patients.find_one({"line_user_id": lid})
-    if not p or not p.get("national_id_enc"):
+    if not svc.is_registered(p):
         raise HTTPException(403, {"code": "not_registered", "message": svc.MESSAGES["not_registered"]})
     return p
 
@@ -101,29 +101,38 @@ def health(request: Request):
 def me(request: Request, lid: str = Depends(line_id)):
     db, service = ctx(request)
     p = db.patients.find_one({"line_user_id": lid})
-    if not p or not p.get("national_id_enc"):
-        return {"registered": False}
-    last = db.screening_sessions.find_one({"patient_id": p["_id"]}, sort=[("created_at", -1)])
-    return {"registered": True, "full_name": p["full_name"], "screening_token": last["token"] if last else None,
-            "has_packages": bool(svc.selected_packages(db, p)),
-            "has_booking": bool(svc.current_booking(db, service, p))}
+    registered = svc.is_registered(p)
+    return {"consented": svc.has_consent(db, lid), "registered": registered,
+            "display_name": svc.display_name(p) if registered else None,
+            "has_packages": svc.has_packages(db, lid),
+            "has_booking": bool(registered and svc.current_booking(db, service, p))}
+
+
+@router.post("/consent")
+def consent(request: Request, body: dict, lid: str = Depends(line_id)):
+    """First time in the mini app. Nothing about the person is stored before this."""
+    if body.get("consent") is not True:
+        raise HTTPException(400, {"code": "bad_input", "message": "ต้องยินยอมให้เก็บข้อมูลก่อนจึงจะใช้บริการได้"})
+    svc.give_consent(request.app.state.db, lid)
+    return {"consented": True}
 
 
 @router.post("/register")
 def register(request: Request, body: dict, lid: str = Depends(line_id)):
+    """Identity: {"hn"} if the patient has one, otherwise {"full_name", "phone", "national_id"}."""
     db, _ = ctx(request)
     try:
-        s = svc.register(db, lid, str(body.get("full_name", "")), str(body.get("phone", "")),
-                         str(body.get("national_id", "")), bool(body.get("consent")))
+        p = svc.register(db, lid, hn=str(body.get("hn") or ""), full_name=str(body.get("full_name") or ""),
+                         phone=str(body.get("phone") or ""), national_id=str(body.get("national_id") or ""))
     except svc.BookingError as e:
         fail(e)
-    return {"screening_token": s["token"]}
+    return {"registered": True, "display_name": svc.display_name(p)}
 
 
 @router.post("/screening/session")
-def screening_session(request: Request, p: dict = Depends(patient_dep)):
-    """New screening link (the patient wants to do the screening again)."""
-    return {"screening_token": svc.new_screening_session(request.app.state.db, p)["token"]}
+def screening_session(request: Request, lid: str = Depends(line_id)):
+    """Quick Reply "แบบคัดกรองสุขภาพ": a random token for the screening web. No consent or identity needed."""
+    return {"screening_token": svc.new_screening_session(request.app.state.db, lid)["token"]}
 
 
 @router.get("/screening/catalog")
@@ -314,7 +323,8 @@ def _mask_id(enc: str | None) -> str | None:
 def _admin_booking(db, service, req, full_id: bool = False):
     v = _booking_view(db, service, req)
     p = db.patients.find_one({"_id": req["patient_id"]}) or {}
-    v["patient"] = {"full_name": p.get("full_name"), "phone": p.get("phone"), "hn": p.get("hn"),
+    v["patient"] = {"display_name": svc.display_name(p), "identity_method": p.get("identity_method"),
+                    "full_name": p.get("full_name"), "phone": p.get("phone"), "hn": p.get("hn"),
                     "national_id": dbm.decrypt_id(p["national_id_enc"]) if full_id and p.get("national_id_enc")
                     else _mask_id(p.get("national_id_enc"))}
     for k in ("medhis_keyed_at", "slip_sent_at", "canceled_at", "medhis_canceled_at"):

@@ -60,6 +60,8 @@
   full_name,     // string, nullable — เก็บไว้แสดงผลเท่านั้น ไม่ใช้ยืนยันตัวตนแล้ว (v3) — null เมื่อสร้างจาก
                  // ฟอร์ม book_appointment ที่ HN ไม่ตรงกับนัดเดิมเลย (คนไข้ใหม่ ไม่เคยมีนัดในระบบมาก่อน
                  // ดู book_reschedule_request.md) เจ้าหน้าที่เติมย้อนหลังตอนคีย์นัดเข้า MEDHIS
+  identity_method, // "hn" | "id_card", nullable — (2026-12-10) ผู้ป่วยตรวจสุขภาพให้ข้อมูลแบบไหนใน mini app: มี HN ให้แค่ hn;
+                 // ไม่มี HN ให้ full_name + phone + national_id_enc (hn ที่ผู้ป่วยกรอกเองยังไม่ได้ตรวจกับ MEDHIS)
   phone,         // string, nullable — **กลับมา 2026-12-05 เฉพาะ flow ตรวจสุขภาพ** (ใช้ติดต่อ/ให้เจ้าหน้าที่ทำนัด
                  // ไม่ใช้ยืนยันตัวตนแบบ v4) ดู checkup_end_to_end_flow.md
   national_id_enc, // string, nullable — **ใหม่ 2026-12-05** เลขบัตรประชาชน **เข้ารหัสก่อนเก็บ** ห้ามเก็บ/แสดงเป็นข้อความธรรมดา
@@ -173,7 +175,8 @@
   _id,
   token,          // string, required, unique — รหัสสุ่มที่แนบไปกับลิงก์เว็บคัดกรอง (เว็บเพื่อนเห็นแค่ค่านี้)
   line_user_id,   // string, required
-  patient_id,     // ref patients._id, required — สร้างจาก consent + ชื่อ เบอร์โทร เลขบัตร ก่อนส่งลิงก์
+  patient_id,     // ref patients._id, **nullable (2026-12-10)** — คัดกรองทำก่อนลงทะเบียน จึงยังไม่มีผู้ป่วย เติมย้อนหลังตอน register
+                  // (จับคู่ผลคัดกรองกับคนด้วย line_user_id)
   created_at      // datetime — เก็บถาวร (เดิมอยู่ Redis TTL 24 ชม. ใช้ไม่ได้แล้วเพราะไม่มี webhook)
 }
 // index: token (unique), line_user_id

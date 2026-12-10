@@ -7,6 +7,7 @@ Spec: specs/checkup_system.md.
 """
 from __future__ import annotations
 
+import re
 import secrets
 from datetime import date, datetime, time, timedelta, timezone
 
@@ -20,6 +21,7 @@ from app.checkup_booking import (
 )
 
 MESSAGES = {
+    "no_consent": "กรุณายินยอมให้เก็บข้อมูลก่อนใช้งาน",
     "not_registered": "กรุณายินยอมและกรอกข้อมูลก่อน",
     "no_package": "ยังไม่มีแพ็กเกจที่เลือกไว้ กรุณาทำแบบคัดกรองสุขภาพก่อน",
     "already_booked": "คุณมีนัดตรวจสุขภาพอยู่แล้ว หากต้องการเปลี่ยนวัน กรุณายกเลิกนัดเดิมก่อน",
@@ -123,31 +125,67 @@ def set_override(db, service, body: dict) -> None:
 
 
 # ---------- patient identity + screening ----------
-def register(db, line_user_id: str, full_name: str, phone: str, national_id: str, consent: bool) -> dict:
-    """Consent + identity (replaces HN binding for this service). Returns the screening session."""
-    full_name, phone, national_id = full_name.strip(), phone.strip().replace("-", ""), national_id.strip().replace("-", "")
-    if not consent:
-        raise BookingError("bad_input", message="ต้องยินยอมให้เก็บข้อมูลก่อนจึงจะใช้บริการได้")
-    if len(full_name) < 3:
-        raise BookingError("bad_input", message="กรุณากรอกชื่อ-นามสกุล")
-    if not (phone.isdigit() and 9 <= len(phone) <= 10 and phone.startswith("0")):
-        raise BookingError("bad_input", message="เบอร์โทรไม่ถูกต้อง")
-    if not dbm.valid_thai_id(national_id):
-        raise BookingError("bad_input", message="เลขบัตรประชาชนไม่ถูกต้อง")
-    now = dbm.now()
-    db.patients.update_one({"line_user_id": line_user_id}, {
-        "$set": {"full_name": full_name, "phone": phone, "national_id_enc": dbm.encrypt_id(national_id)},
-        "$setOnInsert": {"line_user_id": line_user_id, "hn": None, "language": "th", "created_at": now}}, upsert=True)
-    patient = db.patients.find_one({"line_user_id": line_user_id})
+CONSENT_VERSION = "2026-12-checkup"
+
+
+def give_consent(db, line_user_id: str) -> None:
+    """First time the patient opens the mini app (Rich Menu): they must agree before anything is stored."""
     db.pdpa_consents.update_one({"line_user_id": line_user_id}, {
-        "$set": {"consented_at": now, "consent_version": "2026-12-checkup", "declined_at": None}}, upsert=True)
-    return new_screening_session(db, patient)
+        "$set": {"consented_at": dbm.now(), "consent_version": CONSENT_VERSION, "declined_at": None}}, upsert=True)
 
 
-def new_screening_session(db, patient) -> dict:
-    token = secrets.token_urlsafe(16)
-    doc = {"token": token, "line_user_id": patient["line_user_id"], "patient_id": patient["_id"],
-           "created_at": dbm.now()}
+def has_consent(db, line_user_id: str) -> bool:
+    doc = db.pdpa_consents.find_one({"line_user_id": line_user_id})
+    return bool(doc and doc.get("consented_at"))
+
+
+def is_registered(patient) -> bool:
+    return bool(patient and (patient.get("hn") or patient.get("national_id_enc")))
+
+
+def display_name(patient) -> str:
+    return patient.get("full_name") or (f"HN {patient['hn']}" if patient.get("hn") else "")
+
+
+def register(db, line_user_id: str, hn: str = "", full_name: str = "", phone: str = "", national_id: str = "") -> dict:
+    """Identity after consent: an HN if the patient has one, otherwise name + phone + national ID.
+
+    The HN is NOT verified here (this system has no MEDHIS data); staff check it when they key the
+    appointment into MEDHIS.
+    """
+    if not has_consent(db, line_user_id):
+        raise BookingError("no_consent", 403)
+    hn = hn.strip().upper()
+    if hn:
+        if not re.fullmatch(r"[0-9A-Z/-]{4,15}", hn):
+            raise BookingError("bad_input", message="HN ไม่ถูกต้อง")
+        fields = {"hn": hn, "identity_method": "hn"}
+    else:
+        full_name, phone = full_name.strip(), phone.strip().replace("-", "")
+        national_id = national_id.strip().replace("-", "").replace(" ", "")
+        if len(full_name) < 3:
+            raise BookingError("bad_input", message="กรุณากรอกชื่อ-นามสกุล")
+        if not (phone.isdigit() and 9 <= len(phone) <= 10 and phone.startswith("0")):
+            raise BookingError("bad_input", message="เบอร์โทรไม่ถูกต้อง")
+        if not dbm.valid_thai_id(national_id):
+            raise BookingError("bad_input", message="เลขบัตรประชาชนไม่ถูกต้อง")
+        fields = {"full_name": full_name, "phone": phone, "national_id_enc": dbm.encrypt_id(national_id),
+                  "identity_method": "id_card"}
+    defaults = {"hn": None, "full_name": None, "phone": None, "national_id_enc": None, "language": "th",
+                "created_at": dbm.now()}
+    db.patients.update_one({"line_user_id": line_user_id}, {
+        "$set": fields, "$setOnInsert": {k: v for k, v in defaults.items() if k not in fields}}, upsert=True)
+    patient = db.patients.find_one({"line_user_id": line_user_id})
+    db.screening_sessions.update_many({"line_user_id": line_user_id, "patient_id": None},
+                                      {"$set": {"patient_id": patient["_id"]}})
+    return patient
+
+
+def new_screening_session(db, line_user_id: str) -> dict:
+    """Quick Reply "แบบคัดกรองสุขภาพ": no consent or identity needed, only a random token for this LINE user."""
+    patient = db.patients.find_one({"line_user_id": line_user_id})
+    doc = {"token": secrets.token_urlsafe(16), "line_user_id": line_user_id,
+           "patient_id": patient["_id"] if patient else None, "created_at": dbm.now()}
     db.screening_sessions.insert_one(doc)
     return doc
 
@@ -166,9 +204,18 @@ def record_screening(db, token: str, package_codes: list[str]) -> int:
     return len(codes)
 
 
+def has_packages(db, line_user_id: str) -> bool:
+    return bool(_latest_packages(db, line_user_id, None))
+
+
 def selected_packages(db, patient) -> list[dict]:
     """Packages of the patient's LATEST screening that match our catalogue."""
-    tokens = [s["token"] for s in db.screening_sessions.find({"patient_id": patient["_id"]})]
+    return _latest_packages(db, patient["line_user_id"], patient)
+
+
+def _latest_packages(db, line_user_id: str, patient) -> list[dict]:
+    # the screening is done BEFORE the patient is known, so it is found through the LINE user id
+    tokens = [s["token"] for s in db.screening_sessions.find({"line_user_id": line_user_id})]
     rows = list(db.package_screenings.find({"session_token": {"$in": tokens}}))
     if not rows:
         return []
@@ -179,7 +226,7 @@ def selected_packages(db, patient) -> list[dict]:
             continue
         pkg = db.health_packages.find_one({"external_package_code": r["external_package_code"], "is_active": True})
         db.package_screenings.update_one({"_id": r["_id"]}, {"$set": {
-            "patient_id": patient["_id"], "line_user_id": patient["line_user_id"],
+            "patient_id": patient["_id"] if patient else None, "line_user_id": line_user_id,
             "health_package_id": pkg["_id"] if pkg else None}})
         if pkg:
             out.append(pkg)
@@ -304,7 +351,7 @@ def confirm(db, service, patient) -> dict:
     db.seat_claims.update_many({"claim_id": seat["claim_id"]},
                                {"$set": {"status": "booked", "request_id": req["_id"]},
                                 "$unset": {"expires_at": "", "expires_utc": ""}})
-    tokens = [s["token"] for s in db.screening_sessions.find({"patient_id": pid})]
+    tokens = [s["token"] for s in db.screening_sessions.find({"line_user_id": patient["line_user_id"]})]
     db.package_screenings.update_many({"session_token": {"$in": tokens},
                                        "external_package_code": {"$in": seat["package_codes"]}},
                                       {"$set": {"booked_appointment_request_id": req["_id"]}})
