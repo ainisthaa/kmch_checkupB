@@ -10,3 +10,4 @@ bcrypt
 pytest
 httpx
 mongomock
+holidays>=0.90        # Thai public holidays, fills the booking calendar automatically

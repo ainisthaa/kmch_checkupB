@@ -114,7 +114,7 @@ frontend ตัดสินหน้าจอจาก `GET /me`: `consented=fal
 | `GET /admin/bookings/{id}/slip` | – | ไฟล์รูป |
 | `POST /admin/bookings/{id}/medhis-canceled` | – | `{ok: true}` |
 | `GET /admin/config` | – | `Config` |
-| `PUT /admin/config` | บางส่วนของ `Config` (ไม่รวม `overrides`) | `Config` |
+| `PUT /admin/config` | บางส่วนของ `Config` (ไม่รวม `overrides`) ถ้าส่ง `holidays` ต้องส่ง**ทั้งรายการ** (แทนของเดิม) วันที่รูปแบบ `YYYY-MM-DD` ไม่เกิน 400 วัน; `holiday_names` ส่งเฉพาะชื่อที่เพิ่มหรือแก้ ชื่อของวันที่ถูกลบจะหายไปเอง วันที่ถูกลบระบบจะไม่เติมกลับมาเอง (ใส่กลับเองได้) `holiday_sources` และ `holiday_auto` ส่งมาก็ไม่มีผล | `Config` |
 | `PUT /admin/overrides` | `{date, closed, am_capacity, pm_capacity, pm_blood_max}` (ค่าว่าง/null = ใช้ค่าปกติ) | `Config` |
 | `DELETE /admin/overrides/{date}` | – | `Config` |
 | `GET /admin/occupancy` | – | 10 วันทำการ: `[{date, AM: {capacity, blood_max, booked, held, blood}, PM: {…}}]` |
@@ -124,7 +124,10 @@ frontend ตัดสินหน้าจอจาก `GET /me`: `consented=fal
 { "sessions": [ { "name": "AM", "start": "08:30", "capacity": 10, "blood_max": null },
                 { "name": "PM", "start": "13:00", "capacity": 10, "blood_max": 5 } ],
   "days_shown": 5, "day_cutoff": "16:00", "min_lead_working_days": 2, "hold_ttl_minutes": 15,
-  "holidays": ["2026-12-31"],
+  "holidays": ["2026-12-16", "2026-12-31"],            // วันที่ปิดรับจอง (เสาร์-อาทิตย์ปิดอยู่แล้ว)
+  "holiday_names": { "2026-12-31": "วันสิ้นปี" },       // ชื่อไว้แสดงผลเท่านั้น วันที่ไม่มีชื่อก็ได้
+  "holiday_sources": { "2026-12-31": "system" },       // อ่านอย่างเดียว: "system" = ระบบเติม, "staff" = เจ้าหน้าที่เพิ่ม
+  "holiday_auto": { "enabled": true, "library_version": "0.110", "years": [2026, 2027] },   // อ่านอย่างเดียว: ปีที่ระบบเติมให้เอง
   "notes": { "fasting": "…", "blood": "…", "pm_blood": "…" },
   "overrides": [ { "date": "2026-12-25", "closed": true, "am_capacity": null, "pm_capacity": null, "pm_blood_max": null } ] }
 ```

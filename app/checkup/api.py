@@ -18,6 +18,7 @@ from fastapi import APIRouter, Cookie, Depends, File, Form, Header, HTTPExceptio
 from fastapi.responses import FileResponse
 
 from app.checkup import db as dbm
+from app.checkup.holidays import auto_years, library_info
 from app.checkup import service as svc
 from app.checkup_booking import CANCEL_REASONS
 
@@ -392,7 +393,10 @@ def _config_view(db, service):
     ov = sorted(db.booking_day_overrides.find({"service_id": service["_id"]}), key=lambda o: o["date"])
     return {"sessions": raw["sessions"], "days_shown": raw["days_shown"], "day_cutoff": raw["day_cutoff"],
             "min_lead_working_days": raw["min_lead_working_days"], "hold_ttl_minutes": raw["hold_ttl_minutes"],
-            "holidays": raw.get("holidays", []), "notes": raw.get("notes", {}),
+            "holidays": sorted(raw.get("holidays", [])), "holiday_names": raw.get("holiday_names", {}),
+            "holiday_sources": raw.get("holiday_sources", {}),
+            "holiday_auto": {**library_info(), "years": auto_years(dbm.now().date())},
+            "notes": raw.get("notes", {}),
             "overrides": [{k: o.get(k) for k in ("date", "closed", "am_capacity", "pm_capacity", "pm_blood_max")}
                           for o in ov]}
 

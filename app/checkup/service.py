@@ -14,6 +14,7 @@ from datetime import date, datetime, time, timedelta, timezone
 from pymongo.errors import DuplicateKeyError
 
 from app.checkup import db as dbm
+from app.checkup.holidays import sync_holidays
 from app.checkup.seed import package_flags
 from app.checkup_booking import (
     AM, CANCEL_REASONS, CONFIRMED, PENDING, PM, Booking, BookingConfig, DayOverride, Hold, SessionConfig,
@@ -55,6 +56,10 @@ def load_config(db, service):
     """-> (BookingConfig, {date: DayOverride}, {holiday dates}, raw config document)."""
     sid = service["_id"]
     raw = db.booking_configs.find_one({"service_id": sid})
+    today = dbm.now().date()
+    if raw.get("holidays_synced_on") != today.isoformat():       # once a day: a new year fills itself in
+        sync_holidays(db, sid, today)
+        raw = db.booking_configs.find_one({"service_id": sid})
     ses = {s["name"]: s for s in raw["sessions"]}
     cfg = BookingConfig(
         service_id=str(sid),
@@ -99,7 +104,17 @@ def update_config(db, service, body: dict) -> dict:
         if "day_cutoff" in body:
             upd["day_cutoff"] = _t(body["day_cutoff"]).strftime("%H:%M")
         if "holidays" in body:
-            upd["holidays"] = sorted({date.fromisoformat(d).isoformat() for d in body["holidays"]})
+            # the whole list replaces the old one; names are optional and kept only for listed dates
+            days = sorted({date.fromisoformat(d).isoformat() for d in body["holidays"]})
+            if len(days) > 400:
+                raise ValueError
+            names = {**raw.get("holiday_names", {}), **dict(body.get("holiday_names") or {})}
+            old, src = set(raw.get("holidays", [])), raw.get("holiday_sources", {})
+            upd["holidays"] = days
+            upd["holiday_names"] = {d: str(names[d]).strip()[:80] for d in days if str(names.get(d) or "").strip()}
+            upd["holiday_sources"] = {d: src.get(d, "staff") for d in days}      # a date staff add = "staff"
+            # dates staff took out are remembered, so the automatic fill never puts them back
+            upd["holidays_removed"] = sorted((set(raw.get("holidays_removed", [])) | (old - set(days))) - set(days))
         if "notes" in body:
             upd["notes"] = {k: str(body["notes"].get(k, raw["notes"].get(k, "")))[:300]
                             for k in ("fasting", "blood", "pm_blood")}

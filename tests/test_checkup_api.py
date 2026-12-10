@@ -20,7 +20,7 @@ from app.checkup.server import create_app
 MONGO_URL = os.getenv("CHECKUP_TEST_MONGO_URL")
 
 NOW = datetime(2026, 12, 2, 10, 0)     # Wednesday 10:00 -> first bookable day is Friday 4 Dec
-FRI, MON = "2026-12-04", "2026-12-07"
+FRI, TUE = "2026-12-04", "2026-12-08"   # Mon 7 Dec 2026 is a public holiday (default list), so Tue comes next
 PNG = b"\x89PNG\r\n\x1a\n" + b"0" * 64
 
 
@@ -133,7 +133,7 @@ def test_fasting_package_flow(c):
     pk = c.get("/api/my/packages", headers=H(1)).json()
     assert pk["needs_blood"] and pk["needs_fasting"] and pk["notes"]
     d = c.get("/api/booking/days", headers=H(1)).json()
-    assert [x["date"] for x in d["days"]][:2] == [FRI, MON] and len(d["days"]) == 5
+    assert [x["date"] for x in d["days"]][:2] == [FRI, TUE] and len(d["days"]) == 5
     assert d["days"][0]["am_available"] and not d["days"][0]["pm_available"] and d["days"][0]["fasting_am_only"]
     assert code(c.post("/api/booking/hold", headers=H(1), json={"date": FRI, "session": "PM"})) == "fasting_am_only"
     assert code(c.post("/api/booking/hold", headers=H(1), json={"date": "2026-12-03", "session": "AM"})) == "day_not_bookable"
@@ -142,7 +142,7 @@ def test_fasting_package_flow(c):
     assert b["status"] == "pending_staff" and b["date"] == FRI and b["session"] == "AM" and b["can_cancel"]
     assert c.get("/api/my/booking", headers=H(1)).json()["booking"]["id"] == b["id"]
     # to change the day the patient must cancel first
-    assert code(c.post("/api/booking/hold", headers=H(1), json={"date": MON, "session": "AM"})) == "already_booked"
+    assert code(c.post("/api/booking/hold", headers=H(1), json={"date": TUE, "session": "AM"})) == "already_booked"
 
 
 def test_session_capacity_and_pm_blood_quota(c):
@@ -214,8 +214,8 @@ def test_admin_confirm_slip_and_patient_cancel(c):
     assert c.post(f"/api/admin/bookings/{b['id']}/medhis-canceled").status_code == 200
     assert c.get("/api/admin/bookings", params={"status": "medhis_cancel"}).json() == []
     # after cancelling the patient may book again with the remembered package
-    assert c.post("/api/booking/hold", headers=H(1), json={"date": MON, "session": "AM"}).status_code == 200
-    assert c.post("/api/booking/confirm", headers=H(1)).json()["date"] == MON
+    assert c.post("/api/booking/hold", headers=H(1), json={"date": TUE, "session": "AM"}).status_code == 200
+    assert c.post("/api/booking/confirm", headers=H(1)).json()["date"] == TUE
 
 
 def test_cancel_before_staff_confirm_needs_no_medhis_task_and_too_late(c):
@@ -232,11 +232,82 @@ def test_admin_override_closes_a_day_and_validates_input(c):
     login(c)
     join(c, 1)
     assert c.put("/api/admin/overrides", json={"date": FRI, "closed": True}).status_code == 200
-    assert c.get("/api/booking/days", headers=H(1)).json()["days"][0]["date"] == MON
+    assert c.get("/api/booking/days", headers=H(1)).json()["days"][0]["date"] == TUE
     assert c.delete(f"/api/admin/overrides/{FRI}").status_code == 200
     assert c.get("/api/booking/days", headers=H(1)).json()["days"][0]["date"] == FRI
     assert c.put("/api/admin/config", json={"hold_ttl_minutes": 0}).status_code == 400
     assert c.put("/api/admin/config", json={"day_cutoff": "25:00"}).status_code == 400
+
+
+def test_default_thai_holidays_are_skipped_and_staff_can_edit_them(c):
+    from app.checkup.holidays import TH_HOLIDAYS
+    from app.checkup.seed import seed
+    assert all(date.fromisoformat(d).weekday() < 5 for d in TH_HOLIDAYS)          # weekends need no entry
+    login(c)
+    join(c, 1)
+    cfg = c.get("/api/admin/config").json()
+    assert set(TH_HOLIDAYS) <= set(cfg["holidays"]) and "2026-12-16" in cfg["holiday_names"]
+    assert not any("แรงงาน" in n for n in cfg["holiday_names"].values())           # not a government holiday
+    days = lambda: [x["date"][5:] for x in c.get("/api/booking/days", headers=H(1)).json()["days"]]
+    assert days() == ["12-04", "12-08", "12-09", "12-11", "12-14"]                # 7 and 10 Dec are holidays
+    dbm.set_now(datetime(2026, 12, 10, 10, 0))      # booking ON a holiday counts as the next working day
+    assert days() == ["12-15", "12-17", "12-18", "12-21", "12-22"]                # 16 Dec is a holiday too
+    dbm.set_now(NOW)
+
+    # staff remove one date and add their own; the name is kept, other names stay
+    mine = [d for d in cfg["holidays"] if d != "2026-12-07"] + ["2026-12-09"]
+    r = c.put("/api/admin/config", json={"holidays": mine, "holiday_names": {"2026-12-09": "ปิดคลินิก"}}).json()
+    assert "2026-12-07" not in r["holidays"] and "2026-12-07" not in r["holiday_names"]
+    assert r["holiday_names"]["2026-12-09"] == "ปิดคลินิก" and r["holiday_names"]["2026-12-31"] == "วันสิ้นปี"
+    assert days() == ["12-04", "12-07", "12-08", "12-11", "12-14"]
+    seed(c.app.state.db)                                                          # a restart never puts it back
+    assert "2026-12-07" not in c.get("/api/admin/config").json()["holidays"]
+    assert c.put("/api/admin/config", json={"holidays": ["31/12/2026"]}).status_code == 400
+
+    # a database made before the default list existed gets it once, keeping what staff had typed
+    db = c.app.state.db
+    db.booking_configs.update_one({}, {"$set": {"holidays": ["2026-12-25"]},
+                                       "$unset": {"holiday_sources": "", "holiday_names": ""}})
+    seed(db)
+    got = c.get("/api/admin/config").json()["holidays"]
+    assert "2026-12-25" in got and "2026-12-16" in got
+
+
+def test_holidays_fill_themselves_in_for_the_next_year(c, monkeypatch):
+    """The `holidays` library supplies this year and next year; staff edits always win."""
+    from app.checkup import holidays as hol
+    from app.checkup.seed import seed
+    pytest.importorskip("holidays")
+    login(c)
+    join(c, 1)
+    cfg = c.get("/api/admin/config").json()
+    assert cfg["holiday_auto"]["enabled"] and cfg["holiday_auto"]["years"] == [2026, 2027]
+    assert not any(d.startswith("2028") for d in cfg["holidays"])
+    assert cfg["holiday_sources"]["2026-12-16"] == "system"
+
+    # staff delete a system date and add their own
+    mine = [d for d in cfg["holidays"] if d != "2027-04-06"] + ["2027-03-01"]
+    r = c.put("/api/admin/config", json={"holidays": mine, "holiday_names": {"2027-03-01": "ปิดปรับปรุง"}}).json()
+    assert r["holiday_sources"]["2027-03-01"] == "staff" and "2027-04-06" not in r["holidays"]
+
+    dbm.set_now(datetime(2027, 1, 4, 9, 0))          # a new year: the first request of the day syncs
+    c.get("/api/booking/days", headers=H(1))
+    r = c.get("/api/admin/config").json()
+    assert r["holiday_auto"]["years"] == [2027, 2028]
+    assert "2028-04-06" in r["holidays"] and r["holiday_sources"]["2028-04-06"] == "system"   # Chakri Day 2028
+    assert "2028-01-03" in r["holidays"]                               # 1 Jan 2028 is a Saturday -> Monday
+    assert "2027-04-06" not in r["holidays"] and "2027-03-01" in r["holidays"]              # staff edits kept
+    assert all(date.fromisoformat(d).weekday() < 5 for d in r["holidays"])
+    seed(c.app.state.db)                                               # a restart changes nothing
+    assert c.get("/api/admin/config").json()["holidays"] == r["holidays"]
+
+    # staff put the deleted date back themselves: it is no longer remembered as removed
+    r2 = c.put("/api/admin/config", json={"holidays": r["holidays"] + ["2027-04-06"]}).json()
+    assert "2027-04-06" in r2["holidays"]
+
+    # without the library the hand-checked list still works
+    monkeypatch.setattr(hol, "library_holidays", lambda years: {})
+    assert set(hol.default_holidays(date(2030, 1, 1))) == set(hol.TH_HOLIDAYS)
 
 
 @pytest.mark.skipif(not MONGO_URL, reason="needs a real MongoDB (set CHECKUP_TEST_MONGO_URL)")

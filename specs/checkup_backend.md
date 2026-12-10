@@ -30,6 +30,7 @@ Python 3.11 · FastAPI · MongoDB (pymongo) · Redis (session เจ้าหน
 | `app/checkup_slots.py` | ตารางร่างรายการตรวจ → เจาะเลือด/งดอาหาร (`ITEM_FLAGS`, `PACKAGES`) ใช้เป็นข้อมูลตั้งต้นเท่านั้น |
 | `app/checkup/db.py` | ต่อฐานข้อมูล สร้างดัชนี นาฬิกาเวลาไทย (`now`, `set_now` สำหรับเทสต์) เข้ารหัส/ตรวจเลขบัตร |
 | `app/checkup/seed.py` | ข้อมูลตั้งต้น (ไม่ทับค่าที่แอดมินแก้แล้ว) |
+| `app/checkup/holidays.py` | วันหยุดราชการไทย: `default_holidays` = ไลบรารี `holidays` (ปีนี้ + ปีหน้า, หมวด public + government, ไม่รวมวันแรงงาน, เฉพาะวันธรรมดา) รวมกับรายการที่ตรวจด้วยมือ `TH_HOLIDAYS`; `sync_holidays` เติมวันที่ขาดลง `booking_configs.holidays` ตอนเริ่มระบบและวันละครั้ง (`service.load_config`) ไม่ลบ และไม่ใส่วันที่เจ้าหน้าที่ลบ (`holidays_removed`) กลับ |
 | `app/checkup/service.py` | การทำงานทั้งหมดที่แตะฐานข้อมูล โยน `BookingError(code)` เมื่อไม่ผ่าน |
 | `app/checkup/api.py` | เส้นทาง HTTP แปลงข้อมูลเข้า/ออก ตรวจตัวตน session เจ้าหน้าที่ |
 | `app/checkup/server.py` | สร้างแอป (`create_app(database)` ใช้ในเทสต์) |
@@ -80,7 +81,7 @@ Python 3.11 · FastAPI · MongoDB (pymongo) · Redis (session เจ้าหน
 1. ตรวจ LIFF ID token แทน header `X-Line-User-Id` (`api.py: line_id`)
 2. ลบ `POST /screening/mock` และ `GET /screening/catalog` เมื่อเว็บคัดกรองจริงเขียนฐานข้อมูลเอง
 3. ส่งข้อความ/รูปใบนัดเข้า LINE จริง (ตอนนี้เก็บใน `line_outbox`); รูปต้องมี URL แบบ HTTPS
-4. รายการวันหยุดนักขัตฤกษ์ตั้งต้น
+4. วันหยุดนักขัตฤกษ์: ระบบเติมเองแล้ว (ดูตารางไฟล์) ที่ยังต้องทำมือ: วันหยุดพิเศษที่ ครม. ประกาศหลังไลบรารีออกรุ่นล่าสุด วันพืชมงคลของปีถัดไป และวันที่โรงพยาบาลหยุดเอง — อัปเดตไลบรารี (`pip install -U holidays`) หรือเพิ่มในหน้าตั้งค่า
 5. จำกัดจำนวนครั้งเข้าสู่ระบบผิด และบันทึกการกระทำของเจ้าหน้าที่ (audit log)
 6. รวมเข้ากับ `app/main.py` ของระบบแชตบอตเมื่อถึงเวลา (ตอนนี้เป็นแอปแยก `app.checkup.server:app`)
 

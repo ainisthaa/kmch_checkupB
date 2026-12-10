@@ -10,6 +10,8 @@ import os
 
 import bcrypt
 
+from app.checkup import db as dbm
+from app.checkup.holidays import sync_holidays
 from app.checkup_slots import ITEM_FLAGS, PACKAGES
 
 SERVICE_NAME = "คลินิกตรวจสุขภาพ"
@@ -43,7 +45,10 @@ DEFAULT_CONFIG = {
     "day_cutoff": "16:00",
     "min_lead_working_days": 2,
     "hold_ttl_minutes": 15,
-    "holidays": [],          # "YYYY-MM-DD" public holidays (weekends are always closed)
+    # "YYYY-MM-DD" public holidays (weekends are always closed). Filled by holidays.sync_holidays right
+    # after the insert and then kept up to date; staff edit it in the admin page.
+    "holidays": [],
+    "holiday_names": {},     # only for display
     "notes": {               # shown to the patient; DRAFT wording, the clinic must confirm it
         "fasting": "งดน้ำงดอาหารตั้งแต่ 23:00 น. ของคืนก่อนวันตรวจ",
         "blood": "มีการเจาะเลือด",
@@ -80,6 +85,7 @@ def seed(db) -> dict:
 
     db.booking_configs.update_one({"service_id": service["_id"]},
                                   {"$setOnInsert": {"service_id": service["_id"], **DEFAULT_CONFIG}}, upsert=True)
+    sync_holidays(db, service["_id"], dbm.now().date())
 
     user, pw = os.getenv("CHECKUP_ADMIN_USER"), os.getenv("CHECKUP_ADMIN_PASSWORD")
     if user and pw and not db.admins.find_one({"username": user}):
