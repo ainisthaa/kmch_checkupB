@@ -1,0 +1,12 @@
+fastapi
+uvicorn[standard]
+pymongo
+redis
+python-dotenv
+python-multipart
+cryptography
+bcrypt
+# tests
+pytest
+httpx
+mongomock

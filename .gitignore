@@ -1,0 +1,14 @@
+# secrets and local data (patient slips, encryption key) - never commit
+.env
+data/
+
+# Python
+.venv/
+__pycache__/
+*.pyc
+.pytest_cache/
+
+# built frontend copied in for single-server deployment
+web/
+
+.DS_Store
