@@ -110,8 +110,9 @@ seat_claims {                   // ใหม่ — 1 แถว = 1 ที่น
 4. ราคา: อยู่ที่ `service_prices` ที่เดียว (`checkup_items.service_price_id`)
 
 เพิ่มเติมจาก flow ใหม่:
-- `patients`: เพิ่ม `phone`, `national_id_enc` (เข้ารหัส), `hn` เป็น nullable (ชื่อ เบอร์โทร เลขบัตร ใช้แทนการผูก HN)
-- `screening_sessions` (ใหม่): รหัสสุ่ม ↔ คนไข้ เราเขียน เก็บถาวร
+- `patients` (แก้ 2026-12-10): ผู้ป่วยให้ `hn` ก่อน (`identity_method = "hn"`) ถ้าไม่มี HN จึงให้ `full_name`, `phone`, `national_id_enc` (เข้ารหัส, `identity_method = "id_card"`) เลข HN ที่ผู้ป่วยกรอกเองยังไม่ได้ตรวจกับ MEDHIS
+- `screening_sessions` (ใหม่; แก้ 2026-12-10): รหัสสุ่ม ↔ `line_user_id` เราเขียน เก็บถาวร คัดกรองทำก่อนลงทะเบียน `patient_id` จึงว่างได้และเติมย้อนหลังตอนลงทะเบียนใน mini app
+- `pdpa_consents`: บันทึกเมื่อผู้ป่วยกดยินยอมครั้งแรกที่เปิด mini app (ไม่ใช่ก่อนคัดกรอง)
 - `package_screenings`: เว็บเพื่อนเขียนเอง (`session_token`, `external_package_code`, `screened_at`) เราเติมฟิลด์จับคู่ตอนเปิดริชเมนู
 - `appointment_requests`: เพิ่ม `slip_image`, `slip_sent_at`, `medhis_cancel_needed`, `medhis_canceled_at`
 - `booking_configs`: `min_lead_working_days` แทนเส้นตายจอง/ยกเลิก

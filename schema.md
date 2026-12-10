@@ -16,11 +16,14 @@
   `health_packages` เพิ่ม `item_codes`/`needs_blood`/`requires_fasting`;
   `appointment_requests` เพิ่ม `session`/`item_codes`/`needs_blood`/`needs_fasting`, status `"canceled"` และฟิลด์ข้อมูลการยกเลิก
   (ยังไม่มีโค้ดอ่าน/เขียนฟิลด์เหล่านี้ — ใช้ตอนทำชั้น DB)
-- **Flow ตรวจสุขภาพ 2026-12-05 (ดู `specs/checkup_end_to_end_flow.md`; ยังไม่มีโค้ดใช้):**
+- **Flow ตรวจสุขภาพ 2026-12-05 (ดู `specs/checkup_end_to_end_flow.md`; โค้ดอยู่ใน `app/checkup/`):**
   `patients` เพิ่ม `phone`/`national_id_enc` และ `hn` กลับเป็น nullable (ชื่อ เบอร์โทร เลขบัตร ใช้แทนการผูก HN สำหรับตรวจสุขภาพ);
   เพิ่ม `screening_sessions`; `package_screenings` เปลี่ยนเป็นเว็บเพื่อนเขียนเองในฐานข้อมูลร่วม;
   `appointment_requests` สถานะ `pending_staff`/`confirmed`/`canceled` + ใบนัด (`slip_image`, `slip_sent_at`) + `medhis_cancel_needed`/`medhis_canceled_at`;
   `booking_configs` ใช้ `min_lead_working_days` แทน `booking_cutoff_minutes`/`cancel_before_hours`
+- **ลำดับใหม่ 2026-12-10 (แทนข้อ "ชื่อ เบอร์โทร เลขบัตร ใช้แทนการผูก HN" ด้านบน):** คัดกรองก่อนโดยไม่ขอ consent/ตัวตน;
+  consent ขอครั้งแรกที่เปิด mini app; ให้ `hn` ก่อน ไม่มีจึงเป็นชื่อ เบอร์โทร เลขบัตร → `patients.identity_method`;
+  `screening_sessions.patient_id` เป็น nullable (จับคู่ด้วย `line_user_id`)
 
 ---
 
