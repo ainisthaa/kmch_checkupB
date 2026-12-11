@@ -389,7 +389,12 @@ def cancellable(db, service, req) -> bool:
 
 
 def cancel(db, service, patient, reason: str | None, wants_reschedule: bool) -> dict:
-    """Patient cancels by themselves, any time before the session starts. Frees the seat at once."""
+    """Patient cancels by themselves, any time before the session starts.
+
+    Not yet keyed into MEDHIS (pending_staff): the seat is freed at once.
+    Already in MEDHIS (confirmed): the seat stays taken until staff cancel it in MEDHIS and press
+    "ยกเลิกใน MEDHIS แล้ว" (``mark_medhis_canceled``), so MEDHIS never holds more people than a session takes.
+    """
     cfg, *_ = load_config(db, service)
     req = current_booking(db, service, patient)
     if not req:
@@ -400,12 +405,16 @@ def cancel(db, service, patient, reason: str | None, wants_reschedule: bool) -> 
     if not can_cancel(b, now, cfg):
         raise BookingError("too_late", 409)
     hours = round((session_start(b, cfg) - now).total_seconds() / 3600, 1)
+    in_medhis = req["status"] == CONFIRMED
     db.appointment_requests.update_one({"_id": req["_id"]}, {
         "$set": {"status": "canceled", "canceled_at": now, "cancel_reason": reason, "cancel_hours_before": hours,
-                 "wants_reschedule": bool(wants_reschedule), "medhis_cancel_needed": req["status"] == CONFIRMED,
+                 "wants_reschedule": bool(wants_reschedule), "medhis_cancel_needed": in_medhis,
                  "medhis_canceled_at": None, "updated_at": now},
         "$unset": {"active": ""}})
-    db.seat_claims.delete_many({"request_id": req["_id"]})
+    if in_medhis:      # keep the seat (and blood slot) until staff have cancelled it in MEDHIS
+        db.seat_claims.update_many({"request_id": req["_id"]}, {"$set": {"waiting_medhis_cancel": True}})
+    else:
+        db.seat_claims.delete_many({"request_id": req["_id"]})
     return db.appointment_requests.find_one({"_id": req["_id"]})
 
 
@@ -447,11 +456,13 @@ def slip_path(req):
 
 
 def mark_medhis_canceled(db, req_id) -> None:
+    """Staff cancelled the appointment in MEDHIS: only now does the seat go back to other patients."""
     r = db.appointment_requests.update_one(
         {"_id": req_id, "status": "canceled", "medhis_cancel_needed": True},
         {"$set": {"medhis_canceled_at": dbm.now(), "updated_at": dbm.now()}})
     if not r.matched_count:
         raise BookingError("no_booking", 404)
+    db.seat_claims.delete_many({"request_id": req_id})
 
 
 def occupancy(db, service, days: int = 10) -> list[dict]:
@@ -470,8 +481,9 @@ def occupancy(db, service, days: int = 10) -> list[dict]:
             seats = list(db.seat_claims.find({"service_id": service["_id"], "date": d.isoformat(), "session": s,
                                               "kind": "seat"}))
             row[s] = {"capacity": cap, "blood_max": bm,
-                      "booked": sum(c["status"] == "booked" for c in seats),
+                      "booked": sum(c["status"] == "booked" and not c.get("waiting_medhis_cancel") for c in seats),
                       "held": sum(c["status"] == "held" for c in seats),
+                      "waiting_medhis_cancel": sum(bool(c.get("waiting_medhis_cancel")) for c in seats),
                       "blood": sum(bool(c["needs_blood"]) for c in seats)}
         out.append(row)
     return out

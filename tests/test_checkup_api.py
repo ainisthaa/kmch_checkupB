@@ -208,11 +208,13 @@ def test_admin_confirm_slip_and_patient_cancel(c):
     assert code(c.post("/api/my/booking/cancel", headers=H(1), json={"reason": "nope"})) == "bad_reason"
     assert c.post("/api/my/booking/cancel", headers=H(1), json={"reason": "sick", "wants_reschedule": True}).status_code == 200
     assert c.get("/api/my/booking", headers=H(1)).json()["booking"] is None
-    assert c.get("/api/admin/occupancy").json()[1]["AM"]["booked"] == 0                   # seat returned at once
+    occ = c.get("/api/admin/occupancy").json()[1]["AM"]
+    assert occ["booked"] == 0 and occ["waiting_medhis_cancel"] == 1                       # seat kept for MEDHIS
     tasks = c.get("/api/admin/bookings", params={"status": "medhis_cancel"}).json()
     assert len(tasks) == 1 and tasks[0]["medhis_cancel_needed"] and tasks[0]["cancel_reason"]
     assert c.post(f"/api/admin/bookings/{b['id']}/medhis-canceled").status_code == 200
     assert c.get("/api/admin/bookings", params={"status": "medhis_cancel"}).json() == []
+    assert c.get("/api/admin/occupancy").json()[1]["AM"]["waiting_medhis_cancel"] == 0    # now it is free
     # after cancelling the patient may book again with the remembered package
     assert c.post("/api/booking/hold", headers=H(1), json={"date": TUE, "session": "AM"}).status_code == 200
     assert c.post("/api/booking/confirm", headers=H(1)).json()["date"] == TUE
@@ -226,6 +228,27 @@ def test_cancel_before_staff_confirm_needs_no_medhis_task_and_too_late(c):
     book(c, 2)
     dbm.set_now(datetime(2026, 12, 4, 8, 30))                             # the session has started
     assert code(c.post("/api/my/booking/cancel", headers=H(2), json={})) == "too_late"
+
+
+def test_seat_of_a_confirmed_booking_waits_for_the_medhis_cancel(c):
+    login(c)
+    c.put("/api/admin/config", json={"sessions": [{"name": "AM", "start": "08:30", "capacity": 1},
+                                                  {"name": "PM", "start": "13:00", "capacity": 10, "blood_max": 5}]})
+    b = book(c, 1).json()                                                 # the only AM seat on Friday
+    c.post(f"/api/admin/bookings/{b['id']}/confirm", files={"slip": ("slip.png", PNG, "image/png")})
+    assert c.post("/api/my/booking/cancel", headers=H(1), json={}).status_code == 200
+    join(c, 2)
+    fri = c.get("/api/booking/days", headers=H(2)).json()["days"][0]
+    assert fri["date"] == FRI and not fri["am_available"]                 # still in MEDHIS -> not free yet
+    assert code(c.post("/api/booking/hold", headers=H(2), json={"date": FRI, "session": "AM"})) == "full"
+    assert c.post(f"/api/admin/bookings/{b['id']}/medhis-canceled").status_code == 200
+    assert c.get("/api/booking/days", headers=H(2)).json()["days"][0]["am_available"]
+    assert c.post("/api/booking/hold", headers=H(2), json={"date": FRI, "session": "AM"}).status_code == 200
+    # cancelled before staff keyed it in: nothing in MEDHIS, so the seat is free at once
+    c.post("/api/booking/confirm", headers=H(2))
+    assert c.post("/api/my/booking/cancel", headers=H(2), json={}).status_code == 200
+    join(c, 3)
+    assert c.post("/api/booking/hold", headers=H(3), json={"date": FRI, "session": "AM"}).status_code == 200
 
 
 def test_admin_override_closes_a_day_and_validates_input(c):

@@ -385,7 +385,9 @@
   status,         // "held" | "booked"
   expires_at,     // datetime (เวลาไทยแบบ naive) เฉพาะ held — กติกาใช้ค่านี้ตัดสินว่าล็อกหมดอายุหรือยัง
   expires_utc,    // datetime UTC เฉพาะ held — ให้ TTL index ลบเอกสารทิ้ง (โค้ดไม่พึ่งการลบนี้)
-  request_id      // ref appointment_requests._id — เติมเมื่อ booked
+  request_id,     // ref appointment_requests._id — เติมเมื่อ booked
+  waiting_medhis_cancel // boolean — นัด confirmed ที่ผู้ป่วยยกเลิกแล้ว แต่เจ้าหน้าที่ยังไม่ได้ยกเลิกใน MEDHIS:
+                  //   ที่นั่งยังนับว่าถูกใช้ ลบเอกสารเมื่อกด "ยกเลิกใน MEDHIS แล้ว" (2026-12-12)
 }
 // index: (service_id, date, session, slot_key) unique — ชน = มีคนได้ช่องนั้นแล้ว ลองช่องถัดไป หมด = เต็ม
 // index: expires_utc (TTL, expireAfterSeconds: 0)

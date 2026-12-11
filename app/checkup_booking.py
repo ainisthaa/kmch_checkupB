@@ -18,8 +18,9 @@ Rules (2026-12-07)
   * A new booking is ``pending_staff``; staff key it into MEDHIS and send the appointment slip
     -> ``confirmed``. Both states hold the seat.
   * The patient may cancel any time before the session starts (no penalty). If staff had already
-    confirmed, the cancel record says MEDHIS must be cancelled too. To change the day the patient
-    cancels first, then books again; the package interest is kept (``Interest``).
+    confirmed, the cancel record says MEDHIS must be cancelled too, and the seat stays taken until
+    staff have done that (2026-12-12; kept in ``seat_claims`` by app/checkup/service.py). To change
+    the day the patient cancels first, then books again; the package interest is kept (``Interest``).
 """
 from __future__ import annotations
 

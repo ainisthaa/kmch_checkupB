@@ -82,7 +82,7 @@ frontend ตัดสินหน้าจอจาก `GET /me`: `consented=fal
 | `POST /booking/confirm` | – | `Booking` (สถานะ `pending_staff`) |
 | `GET /my/booking` | – | `{booking: Booking\|null, last_canceled: {date, session}\|null, cancel_reasons: [{code, label}]}` |
 | `GET /my/booking/slip` | – | ไฟล์รูป (`image/jpeg` หรือ `image/png`) ต้องส่ง header ตัวตน จึงใช้ `<img src>` ตรงๆ ไม่ได้ ให้ fetch เป็น blob |
-| `POST /my/booking/cancel` | `{reason: <code>\|null, wants_reschedule: bool}` | `{canceled: true}` |
+| `POST /my/booking/cancel` | `{reason: <code>\|null, wants_reschedule: bool}` | `{canceled: true}` นัด `pending_staff` คืนที่นั่งทันที นัด `confirmed` กันที่นั่งไว้จนเจ้าหน้าที่ยกเลิกใน MEDHIS |
 
 `GET /booking/days`
 ```jsonc
@@ -112,12 +112,12 @@ frontend ตัดสินหน้าจอจาก `GET /me`: `consented=fal
 | `GET /admin/bookings/{id}` | – | `AdminBooking` (เลขบัตรเต็ม) |
 | `POST /admin/bookings/{id}/confirm` | `multipart/form-data`: `slip` (ไฟล์ JPEG/PNG ≤ 5 MB), `hn` (ข้อความ ไม่บังคับ) | `AdminBooking` สถานะ `confirmed` |
 | `GET /admin/bookings/{id}/slip` | – | ไฟล์รูป |
-| `POST /admin/bookings/{id}/medhis-canceled` | – | `{ok: true}` |
+| `POST /admin/bookings/{id}/medhis-canceled` | – | `{ok: true}` ที่นั่งของนัดนี้ว่างให้คนอื่นจองนับจากตอนนี้ (2026-12-12) |
 | `GET /admin/config` | – | `Config` |
 | `PUT /admin/config` | บางส่วนของ `Config` (ไม่รวม `overrides`) ถ้าส่ง `holidays` ต้องส่ง**ทั้งรายการ** (แทนของเดิม) วันที่รูปแบบ `YYYY-MM-DD` ไม่เกิน 400 วัน; `holiday_names` ส่งเฉพาะชื่อที่เพิ่มหรือแก้ ชื่อของวันที่ถูกลบจะหายไปเอง วันที่ถูกลบระบบจะไม่เติมกลับมาเอง (ใส่กลับเองได้) `holiday_sources` และ `holiday_auto` ส่งมาก็ไม่มีผล | `Config` |
 | `PUT /admin/overrides` | `{date, closed, am_capacity, pm_capacity, pm_blood_max}` (ค่าว่าง/null = ใช้ค่าปกติ) | `Config` |
 | `DELETE /admin/overrides/{date}` | – | `Config` |
-| `GET /admin/occupancy` | – | 10 วันทำการ: `[{date, AM: {capacity, blood_max, booked, held, blood}, PM: {…}}]` |
+| `GET /admin/occupancy` | – | 10 วันทำการ: `[{date, AM: {capacity, blood_max, booked, held, waiting_medhis_cancel, blood}, PM: {…}}]` (`waiting_medhis_cancel` = ที่นั่งของนัดที่ยกเลิกแล้วแต่ยังไม่ได้ยกเลิกใน MEDHIS ยังจองไม่ได้) |
 
 ```jsonc
 // Config

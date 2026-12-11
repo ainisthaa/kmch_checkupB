@@ -1,0 +1,1141 @@
+<!DOCTYPE html>
+<html lang="th">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>คู่มืออ่านโค้ด · ระบบจองตรวจสุขภาพ KMCH</title>
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link href="https://fonts.googleapis.com/css2?family=Sarabun:wght@400;600;700&display=swap" rel="stylesheet">
+<style>
+:root{
+  --brand:#c2410c; --brand-soft:#fff3ea; --brand-line:#f3c9ad;
+  --bg:#fbfaf8; --panel:#ffffff; --ink:#1f1d1a; --muted:#5f5a53; --line:#e6e1da;
+  --code-bg:#f5f2ee; --code-ink:#2b2620; --ok:#15803d; --ok-soft:#e9f7ee; --bad:#b91c1c; --bad-soft:#fdecec;
+  --info:#1d4ed8; --info-soft:#eaf0fd; --warn:#92400e; --warn-soft:#fdf3e2;
+  --k:#9a3412; --s:#166534; --c:#78716c; --f:#1e40af;
+}
+:root[data-theme="dark"]{
+  --brand:#fb923c; --brand-soft:#2a1a10; --brand-line:#5b3416;
+  --bg:#141210; --panel:#1c1a17; --ink:#ece8e2; --muted:#a8a199; --line:#34302b;
+  --code-bg:#221f1b; --code-ink:#e9e3da; --ok:#4ade80; --ok-soft:#10261a; --bad:#f87171; --bad-soft:#2c1515;
+  --info:#93b4ff; --info-soft:#141d33; --warn:#fbbf24; --warn-soft:#2a210f;
+  --k:#fdba74; --s:#86efac; --c:#8a847c; --f:#93c5fd;
+}
+@media (prefers-color-scheme: dark){
+  :root:not([data-theme="light"]){
+    --brand:#fb923c; --brand-soft:#2a1a10; --brand-line:#5b3416;
+    --bg:#141210; --panel:#1c1a17; --ink:#ece8e2; --muted:#a8a199; --line:#34302b;
+    --code-bg:#221f1b; --code-ink:#e9e3da; --ok:#4ade80; --ok-soft:#10261a; --bad:#f87171; --bad-soft:#2c1515;
+    --info:#93b4ff; --info-soft:#141d33; --warn:#fbbf24; --warn-soft:#2a210f;
+    --k:#fdba74; --s:#86efac; --c:#8a847c; --f:#93c5fd;
+  }
+}
+*{box-sizing:border-box}
+html{scroll-behavior:smooth;scroll-padding-top:16px}
+body{margin:0;background:var(--bg);color:var(--ink);font:17px/1.75 "Sarabun",system-ui,-apple-system,"Segoe UI",sans-serif}
+a{color:var(--brand)}
+.layout{display:grid;grid-template-columns:270px minmax(0,1fr);max-width:1240px;margin:0 auto}
+nav.toc{position:sticky;top:0;height:100vh;overflow:auto;padding:22px 14px 40px 20px;border-right:1px solid var(--line);font-size:15px}
+nav.toc .brand{font-weight:700;color:var(--brand);margin-bottom:4px}
+nav.toc .sub{color:var(--muted);font-size:13px;margin-bottom:14px}
+nav.toc ol{list-style:none;margin:0;padding:0;counter-reset:t}
+nav.toc li{counter-increment:t}
+nav.toc a{display:block;padding:3px 8px;border-radius:6px;color:var(--ink);text-decoration:none;line-height:1.45}
+nav.toc a::before{content:counter(t) ". ";color:var(--muted)}
+nav.toc a:hover{background:var(--brand-soft)}
+nav.toc a.on{background:var(--brand-soft);color:var(--brand);font-weight:600}
+.theme{margin-top:16px;font-size:13px;display:flex;gap:6px;flex-wrap:wrap}
+.theme button{font:inherit;border:1px solid var(--line);background:var(--panel);color:var(--ink);border-radius:999px;padding:2px 10px;cursor:pointer}
+.theme button.on{border-color:var(--brand);color:var(--brand)}
+main{padding:26px 44px 120px;min-width:0}
+header.hero{border-bottom:4px solid var(--brand);padding-bottom:18px;margin-bottom:10px}
+header.hero h1{font-size:34px;line-height:1.3;margin:0 0 6px}
+header.hero p{margin:4px 0;color:var(--muted)}
+section{padding-top:18px;border-top:1px solid var(--line);margin-top:34px}
+h2{font-size:27px;line-height:1.35;margin:6px 0 12px}
+h2 .no{color:var(--brand);margin-right:8px}
+h3{font-size:20px;margin:26px 0 8px}
+h4{font-size:17px;margin:18px 0 6px}
+p{margin:8px 0}
+ul,ol{padding-left:24px;margin:8px 0}
+li{margin:3px 0}
+code{font:14px/1.5 ui-monospace,"SF Mono",Menlo,Consolas,monospace;background:var(--code-bg);padding:1px 5px;border-radius:4px;color:var(--code-ink);word-break:break-word}
+pre{background:var(--code-bg);color:var(--code-ink);border:1px solid var(--line);border-radius:10px;padding:14px 16px;overflow:auto;font:13.5px/1.6 ui-monospace,"SF Mono",Menlo,Consolas,monospace;margin:10px 0}
+pre code{background:none;padding:0;font:inherit;word-break:normal}
+pre .k{color:var(--k);font-weight:600} pre .s{color:var(--s)} pre .c{color:var(--c);font-style:italic} pre .f{color:var(--f)}
+.file{display:inline-block;font:12.5px ui-monospace,Menlo,monospace;color:var(--muted);margin:14px 0 -4px}
+.box{border:1px solid var(--line);background:var(--panel);border-radius:12px;padding:14px 18px;margin:14px 0}
+.box.brand{border-color:var(--brand-line);background:var(--brand-soft)}
+.box.info{border-color:transparent;background:var(--info-soft)}
+.box.warn{border-color:transparent;background:var(--warn-soft)}
+.box.bad{border-color:transparent;background:var(--bad-soft)}
+.box.ok{border-color:transparent;background:var(--ok-soft)}
+.box > :first-child{margin-top:0}.box > :last-child{margin-bottom:0}
+.tag{display:inline-block;font-size:12.5px;font-weight:600;border-radius:999px;padding:0 9px;margin-right:6px;vertical-align:1px}
+.tag.brand{background:var(--brand);color:#fff}
+.tag.ok{background:var(--ok-soft);color:var(--ok)}
+.tag.bad{background:var(--bad-soft);color:var(--bad)}
+.tag.info{background:var(--info-soft);color:var(--info)}
+.tag.warn{background:var(--warn-soft);color:var(--warn)}
+table{border-collapse:collapse;width:100%;margin:12px 0;font-size:15px;background:var(--panel)}
+th,td{border:1px solid var(--line);padding:7px 10px;text-align:left;vertical-align:top}
+th{background:var(--code-bg);font-weight:600}
+.tw{overflow:auto;margin:12px 0}.tw table{margin:0;min-width:560px}
+.layers{display:grid;gap:10px;margin:14px 0}
+.layer{border:1px solid var(--line);border-left:6px solid var(--brand);background:var(--panel);border-radius:10px;padding:10px 14px}
+.layer b{display:block}
+.layer small{color:var(--muted)}
+.arrow{text-align:center;color:var(--muted);font-size:14px;margin:-4px 0}
+.steps{counter-reset:s;list-style:none;padding:0}
+.steps > li{counter-increment:s;position:relative;padding:8px 0 8px 46px;border-left:2px solid var(--line);margin-left:14px}
+.steps > li::before{content:counter(s);position:absolute;left:-15px;top:8px;width:28px;height:28px;border-radius:50%;background:var(--brand);color:#fff;font-weight:700;font-size:14px;display:grid;place-items:center}
+.steps > li:last-child{border-left-color:transparent}
+.who{font-size:12.5px;font-weight:600;color:var(--muted)}
+.grid2{display:grid;grid-template-columns:1fr 1fr;gap:14px}
+.states{display:flex;align-items:center;flex-wrap:wrap;gap:8px;margin:14px 0}
+.state{border:2px solid var(--line);border-radius:10px;padding:6px 12px;background:var(--panel);font-weight:600}
+.state small{display:block;font-weight:400;color:var(--muted);font-size:13px}
+.state.p{border-color:#d97706}.state.c{border-color:var(--ok)}.state.x{border-color:var(--bad)}
+.tool{border:2px solid var(--brand-line);border-radius:14px;padding:16px 18px;margin:16px 0;background:var(--panel)}
+.tool h4{margin-top:0;color:var(--brand)}
+.tool label{display:inline-flex;flex-direction:column;font-size:14px;color:var(--muted);margin:0 12px 10px 0}
+.tool input{font:inherit;font-size:15px;padding:4px 8px;border:1px solid var(--line);border-radius:8px;background:var(--bg);color:var(--ink)}
+.tool button{font:inherit;font-size:15px;padding:5px 14px;border-radius:8px;border:1px solid var(--brand);background:var(--brand);color:#fff;cursor:pointer;margin:0 6px 6px 0}
+.tool button.ghost{background:transparent;color:var(--brand)}
+.out{font-size:15px}
+.days{display:flex;gap:6px;flex-wrap:wrap;margin:8px 0}
+.day{border:1px solid var(--line);border-radius:8px;padding:4px 10px;font-size:14px;background:var(--bg)}
+.day.first{border-color:var(--brand);background:var(--brand-soft);font-weight:600}
+.day.off{color:var(--muted);text-decoration:line-through}
+.seats{display:flex;gap:5px;flex-wrap:wrap;margin:6px 0 12px}
+.seat{width:52px;height:40px;border-radius:8px;border:1px dashed var(--line);display:grid;place-items:center;font:12px ui-monospace,Menlo,monospace;color:var(--muted);background:var(--bg)}
+.seat.b{border-style:solid;border-color:var(--bad);background:var(--bad-soft);color:var(--bad)}
+.seat.n{border-style:solid;border-color:var(--info);background:var(--info-soft);color:var(--info)}
+.seat.q{border-style:solid;border-color:var(--warn);background:var(--warn-soft);color:var(--warn)}
+.log{font:13px/1.6 ui-monospace,Menlo,monospace;background:var(--code-bg);border-radius:8px;padding:8px 12px;max-height:180px;overflow:auto;white-space:pre-wrap}
+.tree{font:13.5px/1.65 ui-monospace,Menlo,monospace;background:var(--code-bg);border:1px solid var(--line);border-radius:10px;padding:12px 16px;overflow:auto;white-space:pre}
+.tree .c{color:var(--c);font-family:"Sarabun",sans-serif;font-size:14px}
+dl.gl{display:grid;grid-template-columns:max-content 1fr;gap:6px 16px;margin:12px 0}
+dl.gl dt{font-weight:600}dl.gl dd{margin:0;color:var(--ink)}
+details{border:1px solid var(--line);border-radius:10px;padding:8px 14px;margin:10px 0;background:var(--panel)}
+details summary{cursor:pointer;font-weight:600}
+.menu-btn{display:none}
+@media (max-width:900px){
+  .layout{grid-template-columns:1fr}
+  nav.toc{position:fixed;inset:0 25% 0 0;z-index:20;background:var(--panel);transform:translateX(-105%);transition:transform .2s;box-shadow:0 0 40px rgba(0,0,0,.25)}
+  nav.toc.open{transform:none}
+  .menu-btn{display:block;position:fixed;right:14px;bottom:14px;z-index:30;border:0;border-radius:999px;padding:10px 16px;background:var(--brand);color:#fff;font:600 15px "Sarabun",sans-serif;box-shadow:0 4px 14px rgba(0,0,0,.25)}
+  main{padding:18px 16px 100px}
+  header.hero h1{font-size:27px}
+  h2{font-size:23px}
+  .grid2{grid-template-columns:1fr}
+  body{font-size:16px}
+}
+</style>
+</head>
+<body>
+<button class="menu-btn" id="menuBtn" aria-controls="toc" aria-expanded="false">สารบัญ</button>
+<div class="layout">
+<nav class="toc" id="toc" aria-label="สารบัญ">
+  <div class="brand">คู่มืออ่านโค้ด</div>
+  <div class="sub">ระบบจองตรวจสุขภาพ KMCH · Iteration 1</div>
+  <ol>
+    <li><a href="#start">อ่านหน้านี้ยังไง</a></li>
+    <li><a href="#overview">ระบบนี้ทำอะไร</a></li>
+    <li><a href="#files">ไฟล์ทั้งหมดอยู่ตรงไหน</a></li>
+    <li><a href="#run">รันบนเครื่อง</a></li>
+    <li><a href="#layers">โครง 3 ชั้นของ backend</a></li>
+    <li><a href="#walk">เดินตามคำขอ 1 ครั้ง</a></li>
+    <li><a href="#rules">กติกาการจอง</a></li>
+    <li><a href="#seats">กันจองซ้อน (หัวใจของระบบ)</a></li>
+    <li><a href="#confirm">ยืนยัน ยกเลิก และสถานะนัด</a></li>
+    <li><a href="#identity">consent และตัวตนผู้ป่วย</a></li>
+    <li><a href="#screening">แบบคัดกรองและแพ็กเกจ</a></li>
+    <li><a href="#staff">ฝั่งเจ้าหน้าที่</a></li>
+    <li><a href="#config">ตั้งค่าและวันหยุดอัตโนมัติ</a></li>
+    <li><a href="#data">โมเดลข้อมูล (MongoDB)</a></li>
+    <li><a href="#api">API ทั้งหมด</a></li>
+    <li><a href="#frontend">Frontend (React)</a></li>
+    <li><a href="#tests">เทสต์</a></li>
+    <li><a href="#specs">เอกสาร .md แต่ละไฟล์</a></li>
+    <li><a href="#temp">ของชั่วคราวและความปลอดภัย</a></li>
+    <li><a href="#howto">อยากแก้ X ไปแก้ที่ไหน</a></li>
+    <li><a href="#glossary">คำศัพท์</a></li>
+  </ol>
+  <div class="theme" role="group" aria-label="โหมดสี">
+    <button data-t="auto">ตามเครื่อง</button><button data-t="light">สว่าง</button><button data-t="dark">มืด</button>
+  </div>
+</nav>
+
+<main>
+<header class="hero">
+  <h1>คู่มืออ่านโค้ด: ระบบจองตรวจสุขภาพ</h1>
+  <p>อธิบายโค้ด backend (<code>kmch_checkupB</code>) และ frontend (<code>kmch_checkupF</code>) พร้อมสเปกใน <code>specs/*.md</code> ทีละส่วน ตั้งแต่ภาพรวมจนถึงบรรทัดที่สำคัญ</p>
+  <p>ตรงกับโค้ดวันที่ 12 ธ.ค. 2569</p>
+</header>
+
+<!-- 1 -->
+<section id="start">
+<h2><span class="no">1</span>อ่านหน้านี้ยังไง</h2>
+<p>หน้านี้เรียงจาก "ภาพใหญ่" ไป "รายละเอียด" อ่านต่อกันตามลำดับได้เลย ถ้าเวลาน้อยให้อ่าน 4 หัวข้อนี้ก่อน เพราะเป็นแกนของทั้งระบบ:</p>
+<ol>
+  <li><a href="#layers">โครง 3 ชั้นของ backend</a>: โค้ดแบ่งหน้าที่กันยังไง</li>
+  <li><a href="#rules">กติกาการจอง</a>: วันไหนจองได้ ช่วงไหนเต็ม (มีเครื่องคิดให้ลองกด)</li>
+  <li><a href="#seats">กันจองซ้อน</a>: ทำไมคน 2 คนกดพร้อมกันแล้วไม่ได้ที่นั่งเดียวกัน (มีตัวจำลองให้ลองกด)</li>
+  <li><a href="#confirm">ยืนยัน ยกเลิก และสถานะนัด</a>: นัดเปลี่ยนสถานะยังไง</li>
+</ol>
+<div class="box info">
+<p><b>ภาษาที่ใช้ในหน้านี้:</b> ชื่อไฟล์ ชื่อฟังก์ชัน และชื่อฟิลด์เขียนตามโค้ดจริง (ภาษาอังกฤษ) ส่วนคำอธิบายเป็นภาษาไทย โค้ดที่ยกมาเป็นของจริงจาก repo บางที่ตัดบรรทัดที่ไม่เกี่ยวออก (มีหัวบอกชื่อไฟล์ทุกครั้ง) ถ้าเจอคำที่ไม่คุ้น ดู <a href="#glossary">คำศัพท์</a> ท้ายหน้า</p>
+</div>
+</section>
+
+<!-- 2 -->
+<section id="overview">
+<h2><span class="no">2</span>ระบบนี้ทำอะไร</h2>
+<p>ผู้ป่วยเลือกแพ็กเกจตรวจสุขภาพจากแบบคัดกรอง แล้วจองวันตรวจผ่าน mini app ใน LINE ระบบกันที่นั่งให้ไม่ชนกัน เจ้าหน้าที่เห็นรายการจอง ไปทำนัดในระบบโรงพยาบาล (MEDHIS) แล้วอัปโหลดใบนัดกลับมาให้ผู้ป่วย</p>
+
+<h3>Flow ที่ตกลงแล้ว (ลำดับล่าสุด 10 ธ.ค. 2569)</h3>
+<ol class="steps">
+  <li><span class="who">ผู้ป่วย · LINE</span><br>แอดไลน์โรงพยาบาล กด Quick Reply <b>"แบบคัดกรองสุขภาพ"</b> ระบบสร้างรหัสสุ่ม (token) แล้วส่งลิงก์เว็บคัดกรอง <b>ยังไม่ขอ consent และยังไม่ถามตัวตน</b></li>
+  <li><span class="who">ผู้ป่วย · เว็บคัดกรองของเพื่อน</span><br>ทำแบบคัดกรอง เลือกแพ็กเกจ เว็บเพื่อนเขียนผลลงฐานข้อมูลเดียวกับเรา (token + รหัสแพ็กเกจ) เว็บเพื่อนไม่เห็นชื่อหรือเลขบัตรของผู้ป่วย</li>
+  <li><span class="who">ผู้ป่วย · mini app</span><br>กดริชเมนู <b>"โปรแกรมตรวจสุขภาพ"</b> ครั้งแรกจะเจอหน้าขอ consent ก่อน</li>
+  <li><span class="who">ผู้ป่วย · mini app</span><br>กรอก <b>HN</b> ถ้าไม่มี HN ให้กรอก <b>ชื่อ-นามสกุล เบอร์โทร และเลขบัตรประชาชน</b> (เลขบัตรถูกเข้ารหัสก่อนบันทึก)</li>
+  <li><span class="who">ผู้ป่วย · mini app</span><br>เห็นแพ็กเกจที่เลือกไว้ พร้อมคำแนะนำการเตรียมตัว กด <b>"จองผ่านระบบ"</b></li>
+  <li><span class="who">ผู้ป่วย · mini app</span><br>เห็น 5 วันทำการ แต่ละวันมีช่วงเช้าและบ่าย เลือกวันและช่วง ระบบกันที่นั่งไว้ 15 นาที กดยืนยัน นัดได้สถานะ <b>รอเจ้าหน้าที่</b></li>
+  <li><span class="who">เจ้าหน้าที่ · หน้าแอดมิน</span><br>เห็นนัดใหม่ ทำนัดลง MEDHIS อัปโหลดใบนัด (JPEG/PNG) นัดเปลี่ยนเป็น <b>ยืนยันแล้ว</b> ผู้ป่วยเห็นใบนัดใน mini app</li>
+  <li><span class="who">ผู้ป่วย · mini app</span><br>ยกเลิกเองได้ทุกเมื่อก่อนเวลาเริ่มช่วงนัด ถ้าเจ้าหน้าที่ยังไม่ได้ทำนัด ที่นั่งคืนทันที ถ้าทำนัดใน MEDHIS ไปแล้ว หน้าแอดมินขึ้นงาน <b>"ยกเลิกใน MEDHIS"</b> และที่นั่งคืนเมื่อเจ้าหน้าที่ปิดงานนั้น</li>
+  <li><span class="who">วันนัด (นอกระบบ)</span><br>มาโรงพยาบาล เปิดใบนัดใน mini app ให้เวชระเบียนดู ตรวจ ฟังผล ชำระเงิน</li>
+</ol>
+
+<h3>ใครคุยกับใคร</h3>
+<div class="tw"><table>
+<thead><tr><th>ส่วน</th><th>ทำด้วยอะไร</th><th>หน้าที่</th></tr></thead>
+<tbody>
+<tr><td>mini app ผู้ป่วย</td><td>React 18 + Vite 5 (<code>kmch-frontend</code>) หน้า <code>#/</code></td><td>consent ตัวตน ดูแพ็กเกจ จอง ดูสถานะและใบนัด ยกเลิก</td></tr>
+<tr><td>หน้าเจ้าหน้าที่</td><td>React ตัวเดียวกัน หน้า <code>#/admin</code></td><td>รายการจอง ยืนยันพร้อมใบนัด งานยกเลิกใน MEDHIS ดูที่นั่ง ตั้งค่า</td></tr>
+<tr><td>เว็บคัดกรอง</td><td>ของเพื่อน (ตอนนี้ใช้หน้าแทน <code>#/screening</code>)</td><td>เขียนแพ็กเกจที่ผู้ป่วยเลือกลง <code>package_screenings</code></td></tr>
+<tr><td>API</td><td>Python 3.11 + FastAPI (<code>kmch-backend</code>)</td><td>กติกาทั้งหมด กันจองซ้อน เก็บข้อมูล</td></tr>
+<tr><td>ฐานข้อมูล</td><td>MongoDB 7 (ถ้าไม่มี ใช้ mongomock ในหน่วยความจำ)</td><td>ข้อมูลทุกอย่าง และ unique index ที่กันจองซ้อน</td></tr>
+<tr><td>session เจ้าหน้าที่</td><td>Redis (ถ้าไม่มี ใช้ dict ในหน่วยความจำ)</td><td>จำว่าใคร login อยู่ อายุ 8 ชั่วโมง</td></tr>
+</tbody></table></div>
+<div class="box warn"><p><b>ยังไม่ได้ต่อของจริง 3 อย่าง:</b> LINE (ตอนนี้ใช้ header <code>X-Line-User-Id</code> ปลอม), เว็บคัดกรองของเพื่อน (ใช้หน้าแทน), และการส่งข้อความ LINE (เก็บไว้ใน <code>line_outbox</code> แทน) ดูหัวข้อ <a href="#temp">ของชั่วคราว</a></p></div>
+</section>
+
+<!-- 3 -->
+<section id="files">
+<h2><span class="no">3</span>ไฟล์ทั้งหมดอยู่ตรงไหน</h2>
+<h3>Backend: <code>kmch-backend/</code></h3>
+<div class="tree">app/
+  main.py               <span class="c">← จุดเริ่ม uvicorn (app.main:app) แค่ส่งต่อไป checkup/server.py</span>
+  checkup_booking.py    <span class="c">← ★ กติกาการจองล้วนๆ ไม่แตะฐานข้อมูล (311 บรรทัด)</span>
+  checkup_slots.py      <span class="c">← รุ่นเก่า (สล็อต 10 นาที) ใช้แค่ ITEM_FLAGS / PACKAGES / needs_from_items</span>
+  checkup/
+    server.py           <span class="c">← สร้างแอป FastAPI: ต่อ DB → สร้าง index → seed → session</span>
+    api.py              <span class="c">← ★ ทุก endpoint /api/... + login เจ้าหน้าที่ + แปลงข้อมูลส่งหน้าเว็บ</span>
+    service.py          <span class="c">← ★ อ่าน/เขียน MongoDB แล้วเรียกกติกาใน checkup_booking.py</span>
+    db.py               <span class="c">← ต่อ MongoDB, index ทั้งหมด, นาฬิกา, เข้ารหัสเลขบัตร</span>
+    holidays.py         <span class="c">← วันหยุดราชการไทยอัตโนมัติ (ไลบรารี holidays + รายการตรวจมือ)</span>
+    seed.py             <span class="c">← ข้อมูลเริ่มต้น: บริการ รายการตรวจ แพ็กเกจ ค่าตั้งค่า แอดมิน</span>
+tests/
+  test_checkup_booking.py  <span class="c">← เทสต์กติกา (ไม่ใช้ DB)</span>
+  test_checkup_api.py      <span class="c">← เทสต์ผ่าน HTTP จริง (mongomock หรือ Mongo จริง)</span>
+  test_checkup_slots.py    <span class="c">← เทสต์ของรุ่นเก่า</span>
+specs/                     <span class="c">← เอกสารสเปก (ดูหัวข้อ 18)</span>
+schema.md                  <span class="c">← โมเดลข้อมูลของทั้งโปรเจกต์ (MongoDB)</span>
+docker-compose.yml         <span class="c">← mongo:7 (27017) + redis:7-alpine (6379)</span>
+.env.example               <span class="c">← ตัวแปรที่ต้องตั้ง (ห้าม commit .env ตัวจริง)</span>
+requirements.txt
+docs/code_guide.html       <span class="c">← หน้านี้</span></div>
+
+<h3>Frontend: <code>kmch-frontend/</code></h3>
+<div class="tree">index.html          <span class="c">← โหลดฟอนต์ Sarabun และ src/main.jsx</span>
+vite.config.js      <span class="c">← dev server พอร์ต 5180, ส่ง /api ต่อไป 127.0.0.1:8010</span>
+src/
+  main.jsx          <span class="c">← render &lt;App/&gt;</span>
+  App.jsx           <span class="c">← router จิ๋วจาก hash: #/ · #/screening · #/admin</span>
+  api.js            <span class="c">← ★ ตัวเรียก API ทุกครั้ง + ตัวตนสาธิต + ฟังก์ชันวันที่ภาษาไทย</span>
+  Patient.jsx       <span class="c">← ★ mini app ผู้ป่วย (Consent → Identity → Home → DayPicker → BookingCard)</span>
+  Admin.jsx         <span class="c">← ★ หน้าเจ้าหน้าที่ 4 แท็บ + ตารางวันหยุด</span>
+  Screening.jsx     <span class="c">← หน้าแทนเว็บคัดกรองของเพื่อน</span>
+  styles.css        <span class="c">← สีและหน้าตาทั้งหมด (--brand #c2410c)</span>
+docs/API.md         <span class="c">← สำเนาของ specs/checkup_api.md</span></div>
+<p>ไฟล์ที่มี ★ คือไฟล์ที่ควรอ่านโค้ดจริงประกอบหน้านี้</p>
+</section>
+
+<!-- 4 -->
+<section id="run">
+<h2><span class="no">4</span>รันบนเครื่อง</h2>
+<p>ต้องมี Python 3.11 และ Node 18 ขึ้นไป MongoDB กับ Redis ไม่บังคับ ไม่มีก็รันได้ (ข้อมูลจะหายเมื่อปิดเซิร์ฟเวอร์)</p>
+<pre><code><span class="c"># 1) backend: ติดตั้งลง .venv ของโปรเจกต์เท่านั้น (อย่าติดตั้งลง Anaconda base)</span>
+cd kmch-backend
+python3.11 -m venv .venv
+.venv/bin/python -m pip install -r requirements.txt
+cp .env.example .env            <span class="c"># แล้วตั้งชื่อผู้ใช้และรหัสผ่านแอดมินใน .env</span>
+docker compose up -d            <span class="c"># ไม่บังคับ: MongoDB + Redis</span>
+.venv/bin/python -m uvicorn app.main:app --port 8010
+
+<span class="c"># 2) frontend (อีกหน้าต่าง)</span>
+cd kmch-frontend
+npm install
+npm run dev                     <span class="c"># เปิด http://localhost:5180</span></code></pre>
+<h4>ตัวแปรใน <code>.env</code></h4>
+<div class="tw"><table>
+<thead><tr><th>ตัวแปร</th><th>ค่าเริ่มต้น</th><th>ใช้ทำอะไร</th></tr></thead>
+<tbody>
+<tr><td><code>CHECKUP_DB</code></td><td><code>auto</code></td><td><code>auto</code> = ลอง Mongo ก่อน ไม่ได้ใช้หน่วยความจำ · <code>mongo</code> = ต้องเป็น Mongo · <code>memory</code> = หน่วยความจำเสมอ</td></tr>
+<tr><td><code>MONGO_URL</code></td><td><code>mongodb://localhost:27017</code></td><td>ที่อยู่ MongoDB</td></tr>
+<tr><td><code>CHECKUP_DB_NAME</code></td><td><code>kmch_chatbot</code></td><td>ชื่อฐานข้อมูล (ตอนพัฒนาใช้ <code>kmch_checkup_dev</code> เพื่อไม่ยุ่งกับข้อมูลแชตบอต)</td></tr>
+<tr><td><code>CHECKUP_ADMIN_USER</code> / <code>_PASSWORD</code></td><td>-</td><td>สร้างบัญชีแอดมินคนแรกตอน seed (ถ้ายังไม่มี)</td></tr>
+<tr><td><code>KMCH_ID_KEY</code></td><td>-</td><td>กุญแจเข้ารหัสเลขบัตรประชาชน ไม่ตั้ง = สร้างไฟล์ <code>data/checkup/id.key</code> ให้เอง</td></tr>
+<tr><td><code>CHECKUP_CORS_ORIGINS</code></td><td>ว่าง</td><td>ใส่เมื่อ frontend อยู่คนละโดเมนกับ API</td></tr>
+<tr><td><code>CHECKUP_DATA_DIR</code></td><td><code>data/checkup</code></td><td>ที่เก็บไฟล์ใบนัดและกุญแจ</td></tr>
+</tbody></table></div>
+<p>ฝั่ง frontend: <code>VITE_API_BASE</code> (ที่อยู่ API ตอน build ถ้าอยู่คนละโดเมน) และ <code>VITE_API_TARGET</code> (ปลายทางของ proxy ตอน <code>npm run dev</code>)</p>
+</section>
+
+<!-- 5 -->
+<section id="layers">
+<h2><span class="no">5</span>โครง 3 ชั้นของ backend</h2>
+<p>ทุกคำขอผ่าน 3 ชั้นนี้เสมอ แต่ละชั้นมีหน้าที่เดียว:</p>
+<div class="layers">
+  <div class="layer"><b>ชั้นที่ 1 · <code>api.py</code> (HTTP)</b><small>รับคำขอ อ่าน header/cookie ว่าเป็นใคร ตรวจรูปแบบข้อมูล เรียก service แล้วแปลงผลเป็น JSON ที่หน้าเว็บต้องการ ถ้า service โยน <code>BookingError</code> ก็แปลงเป็น HTTP error</small></div>
+  <div class="arrow">▼ เรียกฟังก์ชัน</div>
+  <div class="layer"><b>ชั้นที่ 2 · <code>service.py</code> (ฐานข้อมูล)</b><small>อ่านค่าตั้งค่า ที่นั่ง และนัดจาก MongoDB แปลงเป็น object ของ Python ส่งให้กติกาตัดสิน แล้วเขียนผลกลับ จุดที่ต้องกันคนกดพร้อมกันอยู่ชั้นนี้ (insert + unique index)</small></div>
+  <div class="arrow">▼ ส่ง object ไปให้ตัดสิน</div>
+  <div class="layer"><b>ชั้นที่ 3 · <code>checkup_booking.py</code> (กติกาล้วน)</b><small>ฟังก์ชันบริสุทธิ์ (pure function): รับข้อมูลเข้า คืนคำตอบ ไม่อ่านไม่เขียนฐานข้อมูล ไม่ดูนาฬิกาเอง (รับ <code>now</code> เป็นพารามิเตอร์) จึงเทสต์ง่ายมาก</small></div>
+</div>
+<h3>ทำไมแยกแบบนี้</h3>
+<ul>
+  <li><b>กติกาเปลี่ยนบ่อย</b> (เช่น เปลี่ยนจากเส้นตาย 20:00 เป็น 16:00 + 2 วันทำการ) แก้ไฟล์เดียว เทสต์ได้โดยไม่ต้องเปิดฐานข้อมูล</li>
+  <li><b>เทสต์เวลาได้</b> เพราะกติกาไม่เรียก <code>datetime.now()</code> เอง ส่ง "ตอนนี้คือวันจันทร์ 23:00" เข้าไปได้เลย</li>
+  <li><b>เปลี่ยนฐานข้อมูลได้</b> ถ้าวันหนึ่งเปลี่ยนจาก Mongo ก็แก้แค่ <code>service.py</code></li>
+</ul>
+<h3>ข้อผิดพลาดเดินทางยังไง</h3>
+<p>ทุกความผิดพลาดที่ผู้ใช้ควรเห็นใช้ <code>BookingError(code)</code> ตัวเดียว ข้อความภาษาไทยอยู่ในตาราง <code>MESSAGES</code> ที่เดียว:</p>
+<span class="file">app/checkup/service.py</span>
+<pre><code>MESSAGES = {
+    <span class="s">"already_booked"</span>: <span class="s">"คุณมีนัดตรวจสุขภาพอยู่แล้ว หากต้องการเปลี่ยนวัน กรุณายกเลิกนัดเดิมก่อน"</span>,
+    <span class="s">"fasting_am_only"</span>: <span class="s">"รายการตรวจของคุณต้องงดอาหาร จึงเลือกได้เฉพาะช่วงเช้า"</span>,
+    <span class="s">"full"</span>: <span class="s">"ช่วงเวลานี้เต็มแล้ว กรุณาเลือกวันหรือช่วงอื่น"</span>,
+    ...
+}
+
+<span class="k">class</span> <span class="f">BookingError</span>(Exception):
+    <span class="k">def</span> <span class="f">__init__</span>(self, code: str, status: int = 400, message: str | None = None):
+        super().__init__(code)
+        self.code, self.status, self.message = code, status, message <span class="k">or</span> MESSAGES.get(code, code)</code></pre>
+<p>ใน <code>api.py</code> ฟังก์ชัน <code>fail(e)</code> แปลงเป็น <code>HTTPException(e.status, {"code": ..., "message": ...})</code> ฝั่ง React ฟังก์ชัน <code>api()</code> อ่าน <code>detail.message</code> มาแสดง และเก็บ <code>detail.code</code> ไว้ใน <code>err.code</code> ผลคือ <b>ข้อความ error ที่ผู้ป่วยเห็นมาจาก backend ทั้งหมด</b> frontend ไม่ต้องแปลเอง</p>
+</section>
+
+<!-- 6 -->
+<section id="walk">
+<h2><span class="no">6</span>เดินตามคำขอ 1 ครั้ง: ผู้ป่วยกดเลือก "ศุกร์ ช่วงเช้า"</h2>
+<p>ตัวอย่างนี้ใช้ทุกชั้น ถ้าเข้าใจเส้นทางนี้ ส่วนอื่นก็เป็นแบบเดียวกัน</p>
+<ol class="steps">
+<li><b>React</b> · <code>DayPicker.pick("2026-12-18","AM")</code> ใน <code>Patient.jsx</code> เรียก
+<pre><code>api(<span class="s">"/booking/hold"</span>, { method: <span class="s">"POST"</span>, body: { date, session } })</code></pre>
+<code>api.js</code> ใส่ header <code>X-Line-User-Id</code> ให้อัตโนมัติ</li>
+<li><b>api.py</b> · <code>booking_hold</code> มี <code>Depends(patient_dep)</code> ซึ่งอ่าน header หา patient ใน <code>patients</code> ถ้ายังไม่ลงทะเบียนตอบ 403 <code>not_registered</code> จากนั้นแปลง <code>date</code> เป็น <code>date</code> object (ผิดรูปแบบ = <code>bad_input</code>) แล้วเรียก <code>svc.hold(...)</code></li>
+<li><b>service.py</b> · <code>hold()</code> โหลดค่าตั้งค่า (<code>load_config</code>) หาแพ็กเกจล่าสุดของผู้ป่วย คำนวณว่าต้องเจาะเลือด/งดอาหารไหม (<code>needs_of</code>) ลบ hold ที่หมดอายุทิ้ง ลบ hold เก่าของคนนี้ (คนละ 1 hold) แล้วโหลดสถานะที่นั่งทั้งหมด (<code>load_state</code>)</li>
+<li><b>checkup_booking.py</b> · <code>make_hold()</code> ตัดสินว่า "ตามกติกาแล้วจองได้ไหม" คืน <code>(Hold, None)</code> หรือ <code>(None, "full")</code> ฯลฯ</li>
+<li><b>service.py</b> · ถ้ากติกาบอกได้ ก็ <b>insert เอกสารที่นั่งจริง</b> ลง <code>seat_claims</code> ตรงนี้คือด่านจริงที่กันคนกดพร้อมกัน (หัวข้อ 8) ถ้า insert ไม่ได้สักที่ → <code>BookingError("full", 409)</code></li>
+<li><b>api.py</b> · ตอบ <code>{"date","session","expires_at","now"}</code></li>
+<li><b>React</b> · ได้ <code>expires_at</code> กับ <code>now</code> คำนวณวินาทีที่เหลือ แล้วนับถอยหลังทุก 1 วินาที ใช้ <code>now</code> ของเซิร์ฟเวอร์ ไม่ใช้นาฬิกาเครื่องผู้ป่วย จึงไม่เพี้ยนแม้นาฬิกามือถือผิด</li>
+</ol>
+<div class="box brand"><p><b>สังเกต:</b> กติกาถูกตรวจ 2 รอบ รอบแรกใน <code>make_hold</code> (นับจากข้อมูลที่อ่านมา) รอบสองคือ unique index ตอน insert รอบแรกให้ข้อความที่ถูกต้อง (เช่น "ต้องงดอาหาร") รอบสองกันกรณีที่คน 2 คนอ่านข้อมูลพร้อมกันแล้วต่างคนต่างคิดว่ายังว่าง</p></div>
+</section>
+
+<!-- 7 -->
+<section id="rules">
+<h2><span class="no">7</span>กติกาการจอง (<code>checkup_booking.py</code>)</h2>
+
+<h3>7.1 ค่าตั้งต้น</h3>
+<span class="file">app/checkup_booking.py</span>
+<pre><code><span class="k">@dataclass</span>(frozen=<span class="k">True</span>)
+<span class="k">class</span> <span class="f">BookingConfig</span>:
+    service_id: str = <span class="s">"checkup"</span>      <span class="c"># one config + counters per service</span>
+    am: SessionConfig = SessionConfig(AM, time(8, 30), 10, <span class="k">None</span>)
+    pm: SessionConfig = SessionConfig(PM, time(13, 0), 10, 5)
+    days_shown: int = 5
+    max_ahead_days: int = 60
+    day_cutoff: time = time(16, 0)   <span class="c"># bookings from this time on count as the next working day</span>
+    min_lead_working_days: int = 2   <span class="c"># earliest appointment = booking day + this many working days</span>
+    hold_ttl: timedelta = timedelta(minutes=15)</code></pre>
+<div class="tw"><table>
+<thead><tr><th>ค่า</th><th>ความหมาย</th></tr></thead>
+<tbody>
+<tr><td>ช่วงเช้า <code>AM</code></td><td>เริ่ม 08:30 รับ 10 คน ไม่จำกัดคนเจาะเลือด (<code>blood_max=None</code>)</td></tr>
+<tr><td>ช่วงบ่าย <code>PM</code></td><td>เริ่ม 13:00 รับ 10 คน <b>เจาะเลือดได้ไม่เกิน 5 คน</b></td></tr>
+<tr><td><code>days_shown</code></td><td>แสดง 5 วันทำการ ถ้าเต็มหมดไม่มีหน้าถัดไป ให้กลับมาจองวันหลัง</td></tr>
+<tr><td><code>day_cutoff</code> + <code>min_lead_working_days</code></td><td>ตัดรอบ 16:00 แล้วบวก 2 วันทำการ (ดู 7.2)</td></tr>
+<tr><td><code>hold_ttl</code></td><td>กันที่นั่ง 15 นาทีคงที่ ไม่ต่ออายุ ปิดแอปก็ไม่ปล่อย</td></tr>
+<tr><td><code>max_ahead_days</code></td><td>ไม่รับนัดไกลเกิน 60 วัน (กันพลาด)</td></tr>
+</tbody></table></div>
+<p>ค่าที่ใช้จริงไม่ได้มาจากค่า default นี้ <code>service.load_config()</code> อ่านจาก collection <code>booking_configs</code> (ที่เจ้าหน้าที่แก้ได้) แล้วสร้าง <code>BookingConfig</code> ใหม่ทุกคำขอ ค่า default ในไฟล์นี้ใช้ตอนเทสต์และเป็นเอกสารว่าค่าปกติคืออะไร</p>
+
+<h3>7.2 วันไหนจองได้: ตัดรอบ 16:00 + 2 วันทำการ</h3>
+<p>เหตุผล: เจ้าหน้าที่ต้องมี <b>วันทำการเต็มอย่างน้อย 1 วัน</b> เพื่อทำนัดลง MEDHIS และส่งใบนัด คิดเป็น 2 ขั้น:</p>
+<ol>
+<li><b>วันจอง</b> (<code>booking_day</code>): จองก่อน 16:00 ของวันทำการ = นับวันนั้น · จองตั้งแต่ 16:00 หรือจองวันหยุด = นับวันทำการถัดไป</li>
+<li><b>วันนัดเร็วสุด</b> (<code>first_bookable_day</code>): วันจอง + 2 วันทำการ</li>
+</ol>
+<span class="file">app/checkup_booking.py</span>
+<pre><code><span class="k">def</span> <span class="f">is_working_day</span>(d, holidays=(), overrides={}) -> bool:
+    ov = overrides.get(d)
+    <span class="k">return</span> d.weekday() &lt; 5 <span class="k">and</span> d <span class="k">not in</span> set(holidays) <span class="k">and not</span> (ov <span class="k">and</span> ov.closed)
+
+<span class="k">def</span> <span class="f">booking_day</span>(now, holidays=(), overrides={}, cfg=BookingConfig()) -> date:
+    d = now.date()
+    <span class="k">if</span> is_working_day(d, holidays, overrides) <span class="k">and</span> now.time() &lt; cfg.day_cutoff:
+        <span class="k">return</span> d
+    d += timedelta(days=1)
+    <span class="k">while not</span> is_working_day(d, holidays, overrides):
+        d += timedelta(days=1)
+    <span class="k">return</span> d
+
+<span class="k">def</span> <span class="f">first_bookable_day</span>(now, holidays=(), overrides={}, cfg=BookingConfig()) -> date:
+    d, seen = booking_day(now, holidays, overrides, cfg), 0
+    <span class="k">while</span> seen &lt; cfg.min_lead_working_days:
+        d += timedelta(days=1)
+        <span class="k">if</span> is_working_day(d, holidays, overrides):
+            seen += 1
+    <span class="k">return</span> d</code></pre>
+<p><b>วันทำการ</b> = จันทร์-ศุกร์ ที่ไม่อยู่ในรายการวันหยุด และเจ้าหน้าที่ไม่ได้ปิดวันนั้น (<code>DayOverride.closed</code>)</p>
+<div class="tw"><table>
+<thead><tr><th>จองเมื่อ</th><th>วันจอง</th><th>นัดเร็วสุด</th><th>อธิบาย</th></tr></thead>
+<tbody>
+<tr><td>จันทร์ 10:00</td><td>จันทร์</td><td><b>พุธ</b></td><td>ก่อน 16:00 นับจันทร์ +2 วันทำการ = อังคาร พุธ</td></tr>
+<tr><td>จันทร์ 23:00</td><td>อังคาร</td><td><b>พฤหัส</b></td><td>หลัง 16:00 เลื่อนไปอังคาร +2 = พุธ พฤหัส</td></tr>
+<tr><td>ศุกร์ 17:00</td><td>จันทร์</td><td><b>พุธ</b></td><td>หลัง 16:00 วันถัดไปที่เป็นวันทำการคือจันทร์ +2 = อังคาร พุธ</td></tr>
+<tr><td>เสาร์ 09:00</td><td>จันทร์</td><td><b>พุธ</b></td><td>วันหยุดนับวันทำการถัดไปเสมอ</td></tr>
+</tbody></table></div>
+
+<div class="tool" id="calc">
+<h4>ลองเอง: เครื่องคิดวันนัดเร็วสุด</h4>
+<p class="out" style="margin-top:0">ใช้ตรรกะเดียวกับ <code>booking_day</code> / <code>first_bookable_day</code> / <code>day_options</code> และรายการวันหยุดเริ่มต้นปี 2569–2570 ของระบบ (ไม่รวมวันที่เจ้าหน้าที่ปิดเอง)</p>
+<label>จองเมื่อ<input type="datetime-local" id="cNow" value="2026-12-10T10:00"></label>
+<label>ตัดรอบ<input type="time" id="cCut" value="16:00"></label>
+<label>จองล่วงหน้า (วันทำการ)<input type="number" id="cLead" value="2" min="0" max="10" style="width:80px"></label>
+<label>แสดงกี่วัน<input type="number" id="cShown" value="5" min="1" max="15" style="width:80px"></label>
+<div class="out" id="cOut" aria-live="polite"></div>
+</div>
+
+<h3>7.3 เหลือกี่ที่: <code>remaining()</code></h3>
+<span class="file">app/checkup_booking.py</span>
+<pre><code><span class="k">def</span> <span class="f">remaining</span>(day, session, needs_blood, bookings, holds, now, cfg=BookingConfig(),
+              overrides={}, owner=<span class="k">None</span>) -> int:
+    <span class="s">"""Seats left for this kind of patient. Other people's live holds count as taken."""</span>
+    taken = [x <span class="k">for</span> x <span class="k">in</span> bookings <span class="k">if</span> x.day == day <span class="k">and</span> x.session == session <span class="k">and</span> x.status <span class="k">in</span> ACTIVE_STATUSES]
+    taken += [x <span class="k">for</span> x <span class="k">in</span> holds <span class="k">if</span> x.day == day <span class="k">and</span> x.session == session
+              <span class="k">and</span> x.expires_at > now <span class="k">and</span> x.patient_id != owner]
+    cap, blood_max = capacity(day, session, cfg, overrides)
+    free = cap - len(taken)
+    <span class="k">if</span> needs_blood <span class="k">and</span> blood_max <span class="k">is not None</span>:
+        free = min(free, blood_max - sum(x.needs_blood <span class="k">for</span> x <span class="k">in</span> taken))
+    <span class="k">return</span> max(free, 0)</code></pre>
+<p>อ่านทีละบรรทัด:</p>
+<ul>
+<li><b>ที่ถูกใช้</b> = นัดที่ยัง active (<code>pending_staff</code> หรือ <code>confirmed</code>) + hold ของ<b>คนอื่น</b>ที่ยังไม่หมดอายุ hold ของตัวเองไม่นับ (<code>owner</code>) เพราะถ้านับ คนที่ hold ไว้แล้วจะเห็นช่วงที่ตัวเองถืออยู่เป็น "เต็ม"</li>
+<li><b>ความจุ</b> มาจาก <code>capacity()</code> ซึ่งเอาค่าปกติ แล้วทับด้วย <code>DayOverride</code> ของวันนั้นถ้ามี</li>
+<li><b>คนเจาะเลือดช่วงบ่าย</b> ได้ที่ว่าง = ค่าที่น้อยกว่าระหว่าง "ที่ว่างทั้งหมด" กับ "โควตาเจาะเลือดที่เหลือ" ตัวอย่าง: บ่ายมีคนจอง 6 คน เจาะเลือด 5 คน → คนไม่เจาะเลือดยังเหลือ 4 ที่ คนเจาะเลือดเหลือ 0 ที่</li>
+</ul>
+<p>ผลคือ <b>"เต็ม" ขึ้นอยู่กับว่าใครถาม</b> วันเดียวกันอาจเต็มสำหรับคนเจาะเลือด แต่ยังว่างสำหรับคนที่ไม่เจาะ</p>
+
+<h3>7.4 สร้างรายการ 5 วัน: <code>day_options()</code></h3>
+<p>เริ่มจาก <code>first_bookable_day</code> เก็บวันทำการไปเรื่อยๆ จนครบ <code>days_shown</code> แต่ละวันถาม <code>remaining()</code> ของเช้าและบ่าย</p>
+<span class="file">app/checkup_booking.py</span>
+<pre><code>am = remaining(day, AM, needs_blood, ...) > 0
+pm = (<span class="k">not</span> needs_fasting
+      <span class="k">and</span> remaining(day, PM, needs_blood, ...) > 0)
+out.append(DayOption(day, am, pm, fasting_am_only=needs_fasting))</code></pre>
+<p><b>คนต้องงดอาหารเลือกได้แค่เช้า</b> (ตัดสินใจ 9 ธ.ค. 2569) ช่วงบ่ายของคนกลุ่มนี้เป็น <code>False</code> เสมอแม้ยังว่าง ฟิลด์ <code>fasting_am_only</code> บอกหน้าเว็บให้เขียนว่า "ต้องงดอาหาร" แทน "เต็ม"</p>
+
+<h3>7.5 ตรวจก่อนกันที่นั่ง: <code>make_hold()</code></h3>
+<p>ตรวจตามลำดับนี้ เจอข้อแรกที่ไม่ผ่านก็คืนเหตุผลนั้นทันที:</p>
+<div class="tw"><table>
+<thead><tr><th>#</th><th>ตรวจอะไร</th><th>เหตุผลที่คืน</th><th>HTTP</th></tr></thead>
+<tbody>
+<tr><td>1</td><td>มีนัด active ของบริการนี้อยู่แล้ว</td><td><code>already_booked</code></td><td>409</td></tr>
+<tr><td>2</td><td>ช่วงไม่ใช่ AM/PM</td><td><code>bad_session</code></td><td>400</td></tr>
+<tr><td>3</td><td>ต้องงดอาหารแต่เลือกบ่าย</td><td><code>fasting_am_only</code></td><td>400</td></tr>
+<tr><td>4</td><td>วันนั้นจองไม่ได้ (เร็วไป วันหยุด ปิด ไกลเกิน 60 วัน)</td><td><code>day_not_bookable</code></td><td>400</td></tr>
+<tr><td>5</td><td><code>remaining() &lt;= 0</code></td><td><code>full</code></td><td>409</td></tr>
+</tbody></table></div>
+<p>ผ่านทั้งหมดได้ <code>Hold(patient_id, day, session, needs_blood, expires_at=now + 15 นาที)</code></p>
+<div class="box info"><p><b>ทำไมตรวจซ้ำที่ฝั่ง backend</b> ทั้งที่หน้าเว็บไม่ให้กดปุ่มที่เต็มอยู่แล้ว: หน้าเว็บอาจเก่า (เปิดค้างไว้ 10 นาที) หรือมีคนยิง API ตรงๆ เซิร์ฟเวอร์จึงต้องเป็นผู้ตัดสินสุดท้ายเสมอ</p></div>
+</section>
+
+<!-- 8 -->
+<section id="seats">
+<h2><span class="no">8</span>กันจองซ้อน: หัวใจของระบบ</h2>
+<p><b>ปัญหา:</b> เหลือที่สุดท้าย 1 ที่ คน 2 คนกดพร้อมกัน ถ้าโค้ดทำแบบ "อ่านว่าเหลือกี่ที่ → ถ้าเหลือก็เขียน" ทั้งสองคนจะอ่านได้ว่าเหลือ 1 แล้วต่างคนต่างเขียน ได้ 11 คนในช่วงที่รับ 10 (เรียกว่า race condition)</p>
+<p><b>วิธีแก้ของเรา:</b> ให้ <b>1 ที่นั่ง = 1 เอกสาร</b> ที่มีชื่อเฉพาะ แล้วให้ MongoDB บังคับว่าชื่อซ้ำไม่ได้</p>
+
+<h3>8.1 ที่นั่งมีชื่อ</h3>
+<ul>
+<li>ช่วงที่รับ 10 คน มีที่นั่งชื่อ <code>S01</code>, <code>S02</code>, …, <code>S10</code></li>
+<li>โควตาเจาะเลือดบ่าย 5 คน มีช่องแยกชื่อ <code>B1</code> … <code>B5</code></li>
+<li>คนเจาะเลือดช่วงบ่ายต้องได้ <b>ทั้ง</b> ที่นั่ง S <b>และ</b> ช่อง B (2 เอกสาร ผูกกันด้วย <code>claim_id</code> เดียวกัน)</li>
+</ul>
+<span class="file">app/checkup/db.py</span>
+<pre><code>idx(<span class="s">"seat_claims"</span>, [(<span class="s">"service_id"</span>, 1), (<span class="s">"date"</span>, 1), (<span class="s">"session"</span>, 1), (<span class="s">"slot_key"</span>, 1)],
+    unique=<span class="k">True</span>, name=<span class="s">"seat_unique"</span>)</code></pre>
+<p>index นี้แปลว่า "บริการเดียวกัน วันเดียวกัน ช่วงเดียวกัน จะมี <code>S03</code> ได้แค่เอกสารเดียว" ถ้ามีคนพยายาม insert ซ้ำ MongoDB ปฏิเสธด้วย <code>DuplicateKeyError</code> การตัดสินนี้เกิด<b>ในฐานข้อมูล</b> ทีละคำขอ จึงไม่มีทางที่ 2 คนได้ที่เดียวกัน</p>
+
+<h3>8.2 ลองที่นั่งทีละที่</h3>
+<span class="file">app/checkup/service.py</span>
+<pre><code><span class="k">def</span> <span class="f">_insert_first</span>(db, base: dict, kind: str, keys: list[str]):
+    <span class="k">for</span> k <span class="k">in</span> keys:
+        <span class="k">try</span>:
+            doc = {**base, <span class="s">"kind"</span>: kind, <span class="s">"slot_key"</span>: k}
+            doc[<span class="s">"_id"</span>] = db.seat_claims.insert_one(doc).inserted_id
+            <span class="k">return</span> doc
+        <span class="k">except</span> DuplicateKeyError:
+            <span class="k">continue</span>                      <span class="c"># somebody else has this one; try the next</span>
+    <span class="k">return None</span></code></pre>
+<p>ลอง <code>S01</code> ถ้ามีคนแล้วลอง <code>S02</code> ไปเรื่อยๆ ได้ที่แรกที่ว่างก็จบ ลองครบแล้วไม่ได้เลย = เต็ม</p>
+<span class="file">app/checkup/service.py · ใน hold()</span>
+<pre><code>seat = _insert_first(db, base, <span class="s">"seat"</span>, [f<span class="s">"S{n:02d}"</span> <span class="k">for</span> n <span class="k">in</span> range(1, cap + 1)])
+<span class="k">if</span> seat <span class="k">and</span> blood <span class="k">and</span> blood_max <span class="k">is not None</span>:        <span class="c"># PM blood-draw quota: a second unique slot</span>
+    <span class="k">if not</span> _insert_first(db, base, <span class="s">"blood"</span>, [f<span class="s">"B{n}"</span> <span class="k">for</span> n <span class="k">in</span> range(1, blood_max + 1)]):
+        db.seat_claims.delete_many({<span class="s">"claim_id"</span>: base[<span class="s">"claim_id"</span>]})   <span class="c"># คืนที่นั่ง S ที่เพิ่งได้</span>
+        seat = <span class="k">None</span>
+<span class="k">if not</span> seat:
+    <span class="k">raise</span> BookingError(<span class="s">"full"</span>, 409)</code></pre>
+<p>ถ้าได้ที่นั่ง S แต่โควตาเจาะเลือด B เต็ม ต้อง<b>คืนที่นั่ง S</b> (ลบทุกเอกสารที่มี <code>claim_id</code> นี้) ไม่งั้นที่นั่งจะค้างโดยไม่มีเจ้าของจริง</p>
+
+<div class="tool" id="sim">
+<h4>ลองเอง: ตัวจำลองช่วงบ่าย (รับ 10 คน เจาะเลือดไม่เกิน 5)</h4>
+<p class="out" style="margin-top:0">ทำตามโค้ดข้างบน: ลอง S01→S10 ก่อน ถ้าเป็นคนเจาะเลือดค่อยลอง B1→B5 ถ้าไม่ได้ B ก็คืน S</p>
+<button data-add="1">+ คนเจาะเลือด</button><button data-add="0">+ คนไม่เจาะเลือด</button><button class="ghost" data-add="x">ยกเลิกคนล่าสุด</button><button class="ghost" data-add="r">เริ่มใหม่</button>
+<div class="out"><b>ที่นั่ง (kind = "seat")</b></div><div class="seats" id="simS"></div>
+<div class="out"><b>โควตาเจาะเลือด (kind = "blood")</b></div><div class="seats" id="simB"></div>
+<div class="log" id="simLog" aria-live="polite"></div>
+</div>
+
+<h3>8.3 Hold หมดอายุเอง</h3>
+<p>hold คือเอกสาร <code>seat_claims</code> ที่ <code>status: "held"</code> มี 2 เวลา:</p>
+<ul>
+<li><code>expires_at</code> เวลาไทยแบบไม่มี timezone ใช้ในกติกา (<code>remaining</code> นับเฉพาะ hold ที่ <code>expires_at &gt; now</code>)</li>
+<li><code>expires_utc</code> เวลา UTC + 5 นาทีกันเหลื่อม ใช้กับ TTL index <code>hold_ttl_utc</code> ให้ MongoDB ลบเอกสารเก่าทิ้งเอง (TTL ของ Mongo ต้องใช้ UTC และลบช้าได้ราว 1 นาที)</li>
+</ul>
+<p>โค้ด<b>ไม่ไว้ใจ</b> TTL: ก่อนนับที่นั่งทุกครั้ง <code>_purge_expired()</code> ลบ hold ที่หมดเวลาด้วยตัวเอง TTL เป็นแค่ตัวเก็บกวาดสำรอง</p>
+<p>เมื่อยืนยันนัด เอกสารเดิมเปลี่ยนเป็น <code>status: "booked"</code> ใส่ <code>request_id</code> และลบ <code>expires_at</code>/<code>expires_utc</code> ออก (TTL จึงไม่ลบมัน) <b>ที่นั่งเดิม = นัดเดิม</b> ไม่ต้องจองใหม่</p>
+
+<h3>8.4 ทำไมไม่ใช้ตัวนับ (counter)</h3>
+<p>สเปกเก่า (<code>checkup_booking_v2.md §2 ข้อ 4</code>) เสนอ counter + <code>findOneAndUpdate</code> แต่โค้ดจริงใช้เอกสารต่อที่นั่งเพราะ:</p>
+<ul>
+<li>ไม่ต้องดูแล counter ให้ตรงกับความจริง (ยกเลิกแล้วลืมลด = ที่นั่งหายถาวร) ที่นั่งคือเอกสาร ลบเอกสาร = ที่นั่งคืน</li>
+<li>hold หมดอายุเอง counter ทำไม่ได้</li>
+<li>ดูได้ทันทีว่าใครถือที่นั่งไหน (หน้า "ที่นั่ง" ของแอดมินนับจากเอกสารเหล่านี้)</li>
+<li>ไม่ต้องใช้ transaction (MongoDB ต้องเป็น replica set ถึงใช้ transaction ได้)</li>
+</ul>
+<div class="box warn"><p><b>ข้อสังเกต:</b> ถ้าเจ้าหน้าที่ลดความจุจาก 10 เป็น 8 ขณะที่มีคนได้ <code>S09</code> แล้ว คนนั้นไม่ถูกไล่ออก แต่จะไม่มีใครได้ที่ใหม่จนกว่าจำนวนจะต่ำกว่า 8 (เพราะ <code>make_hold</code> นับจำนวนก่อน แล้วลองแค่ <code>S01</code>–<code>S08</code>)</p></div>
+
+<h3>8.5 1 คน 1 นัดต่อบริการ</h3>
+<span class="file">app/checkup/db.py</span>
+<pre><code>idx(<span class="s">"appointment_requests"</span>, [(<span class="s">"patient_id"</span>, 1), (<span class="s">"service_id"</span>, 1)], unique=<span class="k">True</span>,
+    partialFilterExpression={<span class="s">"active"</span>: <span class="k">True</span>}, name=<span class="s">"one_active_booking"</span>)</code></pre>
+<p>นัดที่ยังมีผล (<code>pending_staff</code>/<code>confirmed</code>) มีฟิลด์ <code>active: true</code> พอยกเลิก โค้ด <code>$unset</code> ฟิลด์นี้ทิ้ง index แบบ partial นับเฉพาะเอกสารที่มี <code>active: true</code> ผลคือมีนัดที่ยกเลิกแล้วกี่อันก็ได้ แต่นัดที่มีผลได้แค่ 1 ถ้ากดยืนยัน 2 ครั้งพร้อมกัน ครั้งที่สองชน index → <code>already_booked</code></p>
+<p>ทำไมใช้ฟิลด์ <code>active</code> แยกแทนการกรองด้วย <code>status</code>: เงื่อนไขของ index เป็นค่าเดียว (<code>active: true</code>) ง่าย ใช้ได้กับ MongoDB ทุกรุ่นและ mongomock และถ้าวันหนึ่งเพิ่มสถานะใหม่ ก็ไม่ต้องสร้าง index ใหม่</p>
+</section>
+
+<!-- 9 -->
+<section id="confirm">
+<h2><span class="no">9</span>ยืนยัน ยกเลิก และสถานะนัด</h2>
+<h3>9.1 สถานะ</h3>
+<div class="states">
+  <div class="state p">pending_staff<small>รอเจ้าหน้าที่ยืนยัน</small></div>→
+  <div class="state c">confirmed<small>ทำนัดใน MEDHIS + ส่งใบนัดแล้ว</small></div>→
+  <div class="state x">canceled<small>ยกเลิกแล้ว</small></div>
+</div>
+<p>ยกเลิกได้จากทั้ง <code>pending_staff</code> และ <code>confirmed</code> สองสถานะแรกเรียกรวมว่า <code>ACTIVE_STATUSES</code> นับที่นั่งและกันจองซ้อนเหมือนกัน เจ้าหน้าที่ไม่ปฏิเสธหรือย้ายวันนัด (สมมติฐาน)</p>
+
+<h3>9.2 กดยืนยัน: <code>service.confirm()</code></h3>
+<ol>
+<li>หา hold ของผู้ป่วย ไม่มี → <code>no_hold</code></li>
+<li><b>hold หมดอายุแล้ว</b>: เรียก <code>hold()</code> ใหม่ที่วันและช่วงเดิม ถ้ายังว่างก็ได้ต่อ ถ้าเต็มแล้ว → <code>hold_expired_full</code> (ระบบไม่ย้ายวันให้เอง)</li>
+<li>ตรวจซ้ำว่าวันนั้นยังจองได้ (ถ้าเปิดหน้าค้างข้ามคืน วันอาจเลยเส้นตายไปแล้ว) ไม่ได้ → ลบ hold แล้วตอบ <code>day_not_bookable</code></li>
+<li>insert <code>appointment_requests</code> ด้วย <code>status: "pending_staff"</code>, <code>active: true</code>, <code>selection_channel: "miniapp_direct"</code> และ snapshot ของรายการตรวจ/แพ็กเกจ/ต้องงดอาหาร/ต้องเจาะเลือด ณ ตอนจอง</li>
+<li>ชน index <code>one_active_booking</code> → ลบ hold แล้วตอบ <code>already_booked</code></li>
+<li>เปลี่ยนที่นั่ง (และช่อง B) เป็น <code>booked</code> และผูก <code>request_id</code></li>
+<li>บันทึกใน <code>package_screenings</code> ว่าแพ็กเกจไหนถูกจองไปแล้ว (<code>booked_appointment_request_id</code>)</li>
+</ol>
+<p>ใน <code>checkup_booking.py</code> มี <code>confirm()</code> แบบ pure ที่ทำตรรกะเดียวกัน (hold ยังอยู่ → ได้, หมดอายุ → ได้ถ้ายังมีที่) ไว้ใช้เทสต์กติกา ส่วนใน service ใช้วิธี "ลองจองใหม่" แทน เพราะการตรวจที่ว่างที่แน่นอนต้องผ่าน unique index</p>
+
+<h3>9.3 ยกเลิก: <code>service.cancel()</code></h3>
+<span class="file">app/checkup_booking.py</span>
+<pre><code><span class="k">def</span> <span class="f">can_cancel</span>(b: Booking, now: datetime, cfg=BookingConfig()) -> bool:
+    <span class="s">"""Any time before the session starts (ASSUMPTION: 'any time' ends when the session begins)."""</span>
+    <span class="k">return</span> b.status <span class="k">in</span> ACTIVE_STATUSES <span class="k">and</span> now &lt; session_start(b, cfg)</code></pre>
+<ul>
+<li>ยกเลิกได้จนถึงเวลาเริ่มช่วง (08:30 หรือ 13:00 ของวันนัด) หลังจากนั้น → <code>too_late</code> และหน้าเว็บซ่อนปุ่ม (<code>can_cancel</code> ใน JSON)</li>
+<li>เหตุผลไม่บังคับ ถ้าส่งมาต้องอยู่ใน <code>CANCEL_REASONS</code> (7 ข้อ เช่น <code>schedule_conflict</code>, <code>sick</code>, <code>not_ready</code>)</li>
+<li>บันทึก <code>canceled_at</code>, <code>cancel_reason</code>, <code>cancel_hours_before</code> (ยกเลิกก่อนนัดกี่ชั่วโมง), <code>wants_reschedule</code> ข้อมูลนี้ไว้วิเคราะห์ภายหลัง ("ค่าที่โรงพยาบาลสนใจ" ใน <code>checkup_booking_v2.md §3</code>)</li>
+<li><code>medhis_cancel_needed = (status เดิมเป็น confirmed)</code> ถ้าเจ้าหน้าที่ทำนัดใน MEDHIS ไปแล้ว ต้องไปยกเลิกใน MEDHIS ด้วย งานนี้ขึ้นในแท็บ "งานยกเลิกใน MEDHIS"</li>
+<li><code>$unset active</code> ผู้ป่วยจึงจองใหม่ได้ทันที (คนละที่นั่ง)</li>
+<li><b>ที่นั่งเดิมคืนเมื่อไหร่</b> (เปลี่ยน 12 ธ.ค. 2569):
+<ul>
+<li>นัด <code>pending_staff</code> ยังไม่มีใน MEDHIS → <b>ลบเอกสารที่นั่ง</b>ทั้งหมดของนัดนี้ ที่นั่งคืนทันที</li>
+<li>นัด <code>confirmed</code> อยู่ใน MEDHIS แล้ว → เอกสารที่นั่ง<b>ยังอยู่</b> แค่ติดธง <code>waiting_medhis_cancel: true</code> ที่นั่งจึงยังนับว่าถูกใช้ คนอื่นจองไม่ได้ จนเจ้าหน้าที่ยกเลิกใน MEDHIS แล้วกด "ยกเลิกใน MEDHIS แล้ว" (<code>mark_medhis_canceled()</code> ลบเอกสารที่นั่งตอนนั้น) เหตุผล: กันไม่ให้ MEDHIS มีคนในช่วงนั้นเกินความจุ ระหว่างที่นัดเก่ายังค้างอยู่</li>
+</ul></li>
+</ul>
+<h3>9.4 เปลี่ยนวัน</h3>
+<p>ไม่มีปุ่ม "เลื่อนนัด" ต้อง<b>ยกเลิกแล้วจองใหม่</b> ระบบจำแพ็กเกจเดิมไว้ (มาจากผลคัดกรองล่าสุด) จึงไม่ต้องทำแบบคัดกรองใหม่ ในหน้าเว็บ ช่อง "เลือกวันใหม่ต่อเลย" ติ๊กไว้ตั้งต้น ยกเลิกเสร็จจะเด้งไปหน้าเลือกวันทันที คำเตือน: วันที่อยากได้อาจเต็มแล้ว</p>
+</section>
+
+<!-- 10 -->
+<section id="identity">
+<h2><span class="no">10</span>consent และตัวตนผู้ป่วย</h2>
+<h3>10.1 ตอนนี้ระบบรู้ได้ยังไงว่าเป็นใคร</h3>
+<p>ทุกคำขอของผู้ป่วยมี header <code>X-Line-User-Id</code> (ยาว 8–100 ตัวอักษร) ตอนนี้ frontend สร้าง id ปลอม <code>demo-&lt;uuid&gt;</code> เก็บใน <code>localStorage</code> คีย์ <code>kmch_demo_uid</code> <b>เมื่อต่อ LINE จริงต้องเปลี่ยนเป็น LIFF ID token ที่ backend ตรวจลายเซ็นกับ LINE</b> ไม่งั้นใครก็ปลอม header เป็นคนอื่นได้</p>
+
+<h3>10.2 ลำดับ 3 ด่าน</h3>
+<p><code>GET /api/me</code> บอกสถานะ หน้าเว็บเลือกหน้าที่จะแสดงจากผลนี้:</p>
+<pre><code>{ <span class="s">"consented"</span>: <span class="k">true</span>, <span class="s">"registered"</span>: <span class="k">false</span>, <span class="s">"display_name"</span>: <span class="k">null</span>, <span class="s">"has_packages"</span>: <span class="k">true</span>, <span class="s">"has_booking"</span>: <span class="k">false</span> }</code></pre>
+<div class="tw"><table>
+<thead><tr><th>ด่าน</th><th>endpoint</th><th>เก็บที่</th><th>หมายเหตุ</th></tr></thead>
+<tbody>
+<tr><td>1. ยินยอม</td><td><code>POST /consent</code> <code>{"consent": true}</code></td><td><code>pdpa_consents</code></td><td>บันทึก <code>consent_version = "2026-12-checkup"</code> ก่อนนี้ไม่เก็บข้อมูลส่วนตัวใดๆ</td></tr>
+<tr><td>2. ตัวตน</td><td><code>POST /register</code></td><td><code>patients</code></td><td>ยังไม่ยินยอม → 403 <code>no_consent</code></td></tr>
+<tr><td>3. ใช้งาน</td><td>endpoint ที่มี <code>patient_dep</code></td><td>-</td><td>ยังไม่ลงทะเบียน → 403 <code>not_registered</code></td></tr>
+</tbody></table></div>
+
+<h3>10.3 <code>register()</code>: HN ก่อน ไม่มีจึงใช้ชื่อ เบอร์ เลขบัตร</h3>
+<div class="grid2">
+<div class="box"><h4 style="margin-top:0">มี HN</h4>
+<p><code>{"hn": "12345/67"}</code></p>
+<ul><li>แปลงเป็นตัวใหญ่ ต้องตรง <code>[0-9A-Z/-]{4,15}</code></li><li><code>identity_method = "hn"</code></li><li><b>ไม่ได้ตรวจกับ MEDHIS</b> (ระบบนี้ไม่มีข้อมูล MEDHIS) เจ้าหน้าที่ตรวจตอนทำนัด หน้าแอดมินเขียนเตือนไว้</li></ul></div>
+<div class="box"><h4 style="margin-top:0">ไม่มี HN</h4>
+<p><code>{"full_name", "phone", "national_id"}</code></p>
+<ul><li>ชื่อ ≥ 3 ตัวอักษร</li><li>เบอร์ 9–10 หลัก ขึ้นต้นด้วย 0 (ตัด <code>-</code> ออกก่อน)</li><li>เลขบัตร 13 หลัก ผ่าน check digit</li><li><code>identity_method = "id_card"</code></li></ul></div>
+</div>
+<p>หลังบันทึก โค้ดเติม <code>patient_id</code> ย้อนหลังให้ <code>screening_sessions</code> ของ LINE user นี้ที่ยังว่าง (เพราะคัดกรองทำ<b>ก่อน</b>รู้ว่าเป็นใคร)</p>
+
+<h3>10.4 เลขบัตรประชาชน</h3>
+<span class="file">app/checkup/db.py</span>
+<pre><code><span class="k">def</span> <span class="f">valid_thai_id</span>(s: str) -> bool:
+    <span class="s">"""13 digits with the standard check digit."""</span>
+    <span class="k">if</span> len(s) != 13 <span class="k">or not</span> s.isdigit():
+        <span class="k">return False</span>
+    total = sum(int(s[i]) * (13 - i) <span class="k">for</span> i <span class="k">in</span> range(12))
+    <span class="k">return</span> (11 - total % 11) % 10 == int(s[12])</code></pre>
+<p>หลักที่ 1 คูณ 13, หลักที่ 2 คูณ 12, … หลักที่ 12 คูณ 2 รวมกัน แล้ว <code>(11 − ผลรวม mod 11) mod 10</code> ต้องเท่ากับหลักที่ 13 จับเลขพิมพ์ผิดได้เกือบทั้งหมด</p>
+<ul>
+<li><b>เข้ารหัสด้วย Fernet</b> (AES + HMAC จากไลบรารี <code>cryptography</code>) ก่อนบันทึกในฟิลด์ <code>national_id_enc</code> ในฐานข้อมูลไม่มีเลขบัตรตัวเปล่า</li>
+<li>กุญแจมาจาก <code>KMCH_ID_KEY</code> หรือไฟล์ <code>data/checkup/id.key</code> (สร้างเองครั้งแรก สิทธิ์ 600) <b>กุญแจหาย = ถอดเลขบัตรเดิมไม่ได้อีก</b> ต้องสำรองไว้ และห้าม commit</li>
+<li>หน้ารายการจองของแอดมินแสดงแบบปิดบัง <code>xxxxxxxxx1234</code> (<code>_mask_id</code>) เลขเต็มแสดงเฉพาะหน้ารายละเอียดนัดที่เจ้าหน้าที่เปิดดู</li>
+</ul>
+</section>
+
+<!-- 11 -->
+<section id="screening">
+<h2><span class="no">11</span>แบบคัดกรองและแพ็กเกจ</h2>
+<h3>11.1 รหัสสุ่มเชื่อม 2 ระบบโดยไม่ส่งข้อมูลส่วนตัว</h3>
+<ol>
+<li>ผู้ป่วยกด Quick Reply → <code>POST /screening/session</code> → <code>new_screening_session()</code> สร้าง <code>token = secrets.token_urlsafe(16)</code> (สุ่ม 128 บิต เดาไม่ได้) เก็บคู่กับ <code>line_user_id</code> ใน <code>screening_sessions</code></li>
+<li>ลิงก์ไปเว็บคัดกรองแนบแค่ <code>?token=...</code></li>
+<li>เว็บเพื่อนเขียน <code>package_screenings</code>: <code>{session_token, external_package_code, screened_at}</code> แพ็กเกจละ 1 แถว</li>
+<li>ตอนผู้ป่วยเปิด mini app ระบบหา token ทั้งหมดของ LINE user นี้ แล้วเลือกผลคัดกรอง<b>ครั้งล่าสุด</b> (<code>screened_at</code> มากสุด)</li>
+</ol>
+<span class="file">app/checkup/service.py</span>
+<pre><code><span class="k">def</span> <span class="f">_latest_packages</span>(db, line_user_id, patient):
+    <span class="c"># the screening is done BEFORE the patient is known, so it is found through the LINE user id</span>
+    tokens = [s[<span class="s">"token"</span>] <span class="k">for</span> s <span class="k">in</span> db.screening_sessions.find({<span class="s">"line_user_id"</span>: line_user_id})]
+    rows = list(db.package_screenings.find({<span class="s">"session_token"</span>: {<span class="s">"$in"</span>: tokens}}))
+    ...
+    latest = max(rows, key=<span class="k">lambda</span> r: r[<span class="s">"screened_at"</span>])[<span class="s">"session_token"</span>]
+    <span class="c"># เอาเฉพาะแถวของ token ล่าสุด จับคู่กับ health_packages ที่ active แล้วเติม patient_id / health_package_id ให้แถวนั้น</span></code></pre>
+<p>ทำแบบคัดกรองใหม่ = แพ็กเกจเปลี่ยนตามครั้งล่าสุด รหัสแพ็กเกจที่ไม่มีในแคตตาล็อกของเราถูกข้ามไป</p>
+
+<h3>11.2 แพ็กเกจ → รายการตรวจ → ต้องงดอาหาร/เจาะเลือดไหม</h3>
+<ul>
+<li><code>health_packages.item_codes</code> เก็บรหัสรายการตรวจเป็น array ฝังในแพ็กเกจ (ไม่มีตารางกลาง เหตุผลใน <code>checkup_data_model.md §2</code>)</li>
+<li><code>checkup_items</code> แต่ละรายการมี <code>needs_blood</code> และ <code>requires_fasting</code></li>
+<li><code>needs_of()</code> รวมรายการของทุกแพ็กเกจที่เลือก (ตัดซ้ำ) แล้ว OR ธง: มีรายการเดียวที่ต้องงดอาหาร = ทั้งนัดต้องงดอาหาร</li>
+</ul>
+<div class="tw"><table>
+<thead><tr><th>แพ็กเกจ (seed)</th><th>ราคา</th><th>รายการ</th></tr></thead>
+<tbody>
+<tr><td><code>PKG_U30</code> อายุน้อยกว่า 30</td><td>800</td><td>พื้นฐาน 8 รายการ + LFT, URIC, CHOLESTEROL</td></tr>
+<tr><td><code>PKG_30_39</code> อายุ 30–39</td><td>1,250</td><td>พื้นฐาน + LFT, URIC, LIPID</td></tr>
+<tr><td><code>PKG_40_49</code> อายุ 40–49</td><td>2,500</td><td>พื้นฐาน + LFT, URIC, LIPID, STOOL_OB, EKG, US_UPPER_ABD</td></tr>
+<tr><td><code>PKG_EKG</code>, <code>PKG_THYROID</code></td><td>ไม่ระบุ</td><td>รายการเสริม</td></tr>
+</tbody></table></div>
+<p>พื้นฐาน = PHYSICAL, VA, CXR, CBC, FBS, URINE, STOOL, KIDNEY เพราะมี FBS (น้ำตาล) ซึ่งต้องงดอาหาร <b>ทั้ง 3 แพ็กเกจหลักจึงจองได้แค่ช่วงเช้า</b> ตามค่าปัจจุบัน</p>
+<div class="box warn"><p><b>ยังเป็นร่าง:</b> ธงงดอาหาร/เจาะเลือดมาจาก <code>ITEM_FLAGS</code> ใน <code>app/checkup_slots.py</code> และข้อความเตรียมตัวใน <code>seed.DEFAULT_CONFIG["notes"]</code> พยาบาลต้องยืนยันก่อนใช้จริง แก้ข้อความเตรียมตัวได้ที่หน้าแอดมิน แต่ธงต้องแก้ในโค้ดหรือในฐานข้อมูล</p></div>
+<p><b>seed ไม่ทับข้อมูลเดิม:</b> <code>seed()</code> ใช้ <code>$setOnInsert</code> ทุกที่ รีสตาร์ทเซิร์ฟเวอร์กี่ครั้งค่าที่เจ้าหน้าที่แก้ไว้ก็ไม่หาย แต่ก็แปลว่าแก้ค่าใน <code>seed.py</code> แล้วฐานข้อมูลเดิมจะไม่เปลี่ยนตาม</p>
+<p><b>หน้าแทนเว็บเพื่อน</b> (<code>Screening.jsx</code>) ดึง <code>GET /screening/catalog</code> ให้ติ๊กแพ็กเกจ แล้วส่ง <code>POST /screening/mock</code> ซึ่งเรียก <code>record_screening()</code> เขียนแถวแบบเดียวกับที่เว็บเพื่อนจะเขียน ลบทิ้งได้เมื่อเว็บจริงพร้อม</p>
+</section>
+
+<!-- 12 -->
+<section id="staff">
+<h2><span class="no">12</span>ฝั่งเจ้าหน้าที่</h2>
+<h3>12.1 login และ session</h3>
+<span class="file">app/checkup/api.py</span>
+<pre><code>user = db.admins.find_one({<span class="s">"username"</span>: str(body.get(<span class="s">"username"</span>, <span class="s">""</span>))})
+pw = str(body.get(<span class="s">"password"</span>, <span class="s">""</span>)).encode()[:72]
+ok = bool(user) <span class="k">and</span> bcrypt.checkpw(pw, user[<span class="s">"password_hash"</span>].encode())
+<span class="k">if not</span> ok:      <span class="c"># same answer whether the user exists or not</span>
+    <span class="k">raise</span> HTTPException(401, {<span class="s">"code"</span>: <span class="s">"bad_login"</span>, ...})
+sid = request.app.state.sessions.create({...})
+response.set_cookie(<span class="s">"session_id"</span>, sid, httponly=<span class="k">True</span>, samesite=<span class="s">"lax"</span>, max_age=SESSION_TTL)</code></pre>
+<ul>
+<li>รหัสผ่านเก็บเป็น <b>bcrypt hash</b> ตัดที่ 72 ไบต์เพราะ bcrypt อ่านได้แค่นั้น</li>
+<li>ผู้ใช้ไม่มีหรือรหัสผิด ตอบข้อความเดียวกัน คนนอกเดาไม่ได้ว่ามีชื่อผู้ใช้นี้ไหม</li>
+<li>session id สุ่ม 32 ไบต์ เก็บใน cookie <code>httponly</code> (JavaScript อ่านไม่ได้) <code>samesite=lax</code> (กันเว็บอื่นส่งคำขอแทน)</li>
+<li>คลาส <code>Sessions</code> ใช้ Redis key <code>session:&lt;sid&gt;</code> อายุ 8 ชั่วโมง ต่ออายุทุกครั้งที่ใช้งาน ไม่มี Redis ใช้ dict (หายเมื่อรีสตาร์ท)</li>
+<li>ทุก endpoint <code>/admin/...</code> (ยกเว้น login) มี <code>Depends(admin_dep)</code> ไม่มี session → 401 <code>not_logged_in</code></li>
+</ul>
+
+<h3>12.2 ยืนยันนัดพร้อมใบนัด: <code>service.staff_confirm()</code></h3>
+<ol>
+<li>นัดต้องเป็น <code>pending_staff</code> ไม่งั้น <code>not_pending</code></li>
+<li>ไฟล์ต้องเป็น JPEG หรือ PNG ไม่เกิน 5 MB</li>
+<li>บันทึกไฟล์ชื่อ <code>&lt;request_id&gt;.jpg</code> ใน <code>data/checkup/slips/</code> (ไม่ใช้ชื่อไฟล์ที่อัปโหลดมา กันชื่อแปลกๆ)</li>
+<li>ตั้ง <code>status: confirmed</code>, <code>medhis_keyed_at</code>, <code>slip_image</code>, <code>slip_sent_at</code>, <code>assigned_admin_id</code></li>
+<li>ถ้าเจ้าหน้าที่กรอก HN มาด้วย บันทึกลง <code>patients.hn</code> (สำหรับคนที่ยังไม่เคยมี HN)</li>
+<li>ใส่ข้อความที่<b>จะ</b>ส่ง LINE ลง <code>line_outbox</code> (ยังไม่ส่งจริง)</li>
+</ol>
+<p>ผู้ป่วยดูใบนัดผ่าน <code>GET /my/booking/slip</code> ซึ่งส่งไฟล์ได้เฉพาะใบนัดของตัวเอง ไฟล์ไม่ได้อยู่ในโฟลเดอร์ public</p>
+
+<h3>12.3 แท็บในหน้าแอดมิน</h3>
+<div class="tw"><table>
+<thead><tr><th>แท็บ</th><th>API</th><th>ทำอะไร</th></tr></thead>
+<tbody>
+<tr><td>รายการจอง</td><td><code>GET /admin/bookings?status=</code>, <code>GET /admin/bookings/{id}</code>, <code>POST .../confirm</code></td><td>กรองตามสถานะ กดแถวเพื่อดูรายละเอียด ยืนยันพร้อมอัปโหลดใบนัด</td></tr>
+<tr><td>งานยกเลิกใน MEDHIS</td><td><code>?status=medhis_cancel</code>, <code>POST .../medhis-canceled</code></td><td>นัดที่ผู้ป่วยยกเลิกหลังยืนยัน กดเมื่อยกเลิกใน MEDHIS แล้ว (ตั้ง <code>medhis_canceled_at</code> และคืนที่นั่งให้คนอื่นจอง)</td></tr>
+<tr><td>ที่นั่ง</td><td><code>GET /admin/occupancy</code></td><td>10 วันทำการถัดไป จองแล้ว / กำลังเลือก / รอยกเลิกใน MEDHIS / ความจุ และจำนวนเจาะเลือดบ่าย</td></tr>
+<tr><td>ตั้งค่า</td><td><code>GET/PUT /admin/config</code>, <code>PUT/DELETE /admin/overrides</code></td><td>ความจุ เวลา กติกา ข้อความเตรียมตัว วันหยุด ปรับเฉพาะวัน</td></tr>
+</tbody></table></div>
+</section>
+
+<!-- 13 -->
+<section id="config">
+<h2><span class="no">13</span>ตั้งค่าและวันหยุดอัตโนมัติ</h2>
+<h3>13.1 <code>update_config()</code> รับเฉพาะฟิลด์ที่รู้จัก และตรวจช่วงค่า</h3>
+<div class="tw"><table>
+<thead><tr><th>ฟิลด์</th><th>ช่วงที่รับ</th></tr></thead>
+<tbody>
+<tr><td><code>sessions[].capacity</code>, <code>blood_max</code></td><td>0–200 (<code>blood_max</code> ว่าง = ไม่จำกัด) ต้องมีทั้ง AM และ PM</td></tr>
+<tr><td><code>days_shown</code></td><td>1–30</td></tr>
+<tr><td><code>min_lead_working_days</code></td><td>0–30</td></tr>
+<tr><td><code>hold_ttl_minutes</code></td><td>1–120</td></tr>
+<tr><td><code>day_cutoff</code>, <code>sessions[].start</code></td><td>เวลา HH:MM</td></tr>
+<tr><td><code>notes</code></td><td>3 ข้อความ (<code>fasting</code>, <code>blood</code>, <code>pm_blood</code>) ไม่เกิน 300 ตัวอักษร</td></tr>
+<tr><td><code>holidays</code></td><td>ส่งทั้งรายการ ไม่เกิน 400 วัน</td></tr>
+</tbody></table></div>
+<p>ค่าผิดอะไรก็ตอบ <code>bad_input</code> ทั้งก้อน ไม่บันทึกครึ่งๆ กลางๆ</p>
+<p><b>ปรับเฉพาะวัน</b> (<code>booking_day_overrides</code>): ปิดวันนั้น หรือเปลี่ยนความจุเช้า/บ่าย/เจาะเลือดบ่ายเฉพาะวัน ช่องว่าง = ใช้ค่าปกติ ตรงกับ <code>DayOverride</code> ในกติกา</p>
+
+<h3>13.2 วันหยุดเติมเอง (<code>holidays.py</code>)</h3>
+<p>แหล่งวันหยุด 2 แหล่งรวมกัน:</p>
+<ol>
+<li><b>ไลบรารี <code>holidays</code></b> (PyPI, ประเทศไทย หมวด public + government) ของ<b>ปีนี้และปีหน้า</b> คำนวณวันพระและวันชดเชยให้เอง ตัดวันแรงงานออก (ราชการไม่หยุด) และตัดเสาร์-อาทิตย์ (ปิดอยู่แล้ว)</li>
+<li><b><code>TH_HOLIDAYS</code></b> รายการที่ตรวจมือเมื่อ 10 ธ.ค. 2569 สำหรับปี 2569–2570 ครอบคลุมสิ่งที่ไลบรารียังไม่รู้ เช่น วันหยุดพิเศษ 16 ธ.ค. 2569</li>
+</ol>
+<span class="file">app/checkup/holidays.py</span>
+<pre><code><span class="k">def</span> <span class="f">sync_holidays</span>(db, service_id, today):
+    cfg = db.booking_configs.find_one({<span class="s">"service_id"</span>: service_id})
+    have, removed = set(cfg.get(<span class="s">"holidays"</span>, [])), set(cfg.get(<span class="s">"holidays_removed"</span>, []))
+    defaults = default_holidays(today)
+    new = sorted(d <span class="k">for</span> d <span class="k">in</span> defaults <span class="k">if</span> d <span class="k">not in</span> have <span class="k">and</span> d <span class="k">not in</span> removed)
+    sets = {<span class="s">"holidays_synced_on"</span>: today.isoformat()}
+    <span class="k">for</span> d <span class="k">in</span> new:
+        sets[f<span class="s">"holiday_names.{d}"</span>] = defaults[d]
+        sets[f<span class="s">"holiday_sources.{d}"</span>] = <span class="s">"system"</span>
+    ...
+    <span class="k">if</span> new:
+        upd[<span class="s">"$addToSet"</span>] = {<span class="s">"holidays"</span>: {<span class="s">"$each"</span>: new}}</code></pre>
+<ul>
+<li><b>ทำงานเมื่อไหร่:</b> ตอน seed (เปิดเซิร์ฟเวอร์) และใน <code>load_config()</code> วันละครั้ง (ดูจาก <code>holidays_synced_on</code>) พอขึ้นปีใหม่ ปีถัดไปจึงเติมเองโดยไม่ต้องรีสตาร์ท</li>
+<li><b>เพิ่มอย่างเดียว ไม่ลบ</b> และ<b>ไม่ใส่คืนวันที่เจ้าหน้าที่ลบไป</b> (<code>holidays_removed</code>)</li>
+<li>ใช้ <code>$addToSet</code> และ <code>$set</code> ทีละคีย์ ถ้าเจ้าหน้าที่แก้พร้อมกันก็ไม่ทับกัน</li>
+<li><code>holiday_sources</code> จำว่าวันไหน "ระบบเติม" (<code>system</code>) วันไหน "เจ้าหน้าที่เพิ่ม" (<code>staff</code>) หน้าแอดมินแสดงในคอลัมน์ "ที่มา"</li>
+<li>ไม่มีไลบรารี: <code>library_holidays()</code> คืน <code>{}</code> ยังได้ <code>TH_HOLIDAYS</code> และหน้าแอดมินขึ้นกล่องแดงเตือน</li>
+</ul>
+<p>เมื่อเจ้าหน้าที่ส่งรายการใหม่ (<code>PUT /admin/config {"holidays": [...]}</code>) โค้ดคำนวณ:</p>
+<pre><code>holidays_removed = (ที่เคยลบ ∪ (รายการเดิม − รายการใหม่)) − รายการใหม่</code></pre>
+<p>แปลว่า ลบวันไหนไป → จำไว้ว่าลบ · เพิ่มวันนั้นกลับมาเอง → ไม่นับว่าลบแล้ว</p>
+<div class="box warn"><p><b>ยังต้องเพิ่มเอง:</b> วันหยุดพิเศษที่ ครม. ประกาศหลังไลบรารีออกรุ่น, วันพืชมงคลของปีหน้า (ประกาศปีต่อปี), และวันที่โรงพยาบาลหยุดเอง หรืออัปเกรดไลบรารี <code>.venv/bin/python -m pip install -U holidays</code></p></div>
+</section>
+
+<!-- 14 -->
+<section id="data">
+<h2><span class="no">14</span>โมเดลข้อมูล (MongoDB)</h2>
+<p>ฐานข้อมูลเดียวกับแชตบอตและเว็บคัดกรองของเพื่อน ตารางนี้เฉพาะ collection ที่ระบบจองใช้ รายละเอียดเต็มอยู่ใน <code>schema.md</code></p>
+<div class="tw"><table>
+<thead><tr><th>collection</th><th>ใครเขียน</th><th>ฟิลด์สำคัญ</th><th>index</th></tr></thead>
+<tbody>
+<tr><td><code>services</code></td><td>seed</td><td>ชื่อบริการ "คลินิกตรวจสุขภาพ"</td><td>-</td></tr>
+<tr><td><code>booking_configs</code></td><td>seed, แอดมิน, sync วันหยุด</td><td><code>sessions</code>, <code>days_shown</code>, <code>day_cutoff</code>, <code>min_lead_working_days</code>, <code>hold_ttl_minutes</code>, <code>notes</code>, <code>holidays</code>, <code>holiday_names</code>, <code>holiday_sources</code>, <code>holidays_removed</code>, <code>holidays_synced_on</code></td><td><code>service_id</code> unique</td></tr>
+<tr><td><code>booking_day_overrides</code></td><td>แอดมิน</td><td><code>date</code>, <code>closed</code>, <code>am_capacity</code>, <code>pm_capacity</code>, <code>pm_blood_max</code></td><td><code>(service_id, date)</code> unique</td></tr>
+<tr><td><code>checkup_items</code></td><td>seed</td><td><code>code</code>, <code>name_th</code>, <code>needs_blood</code>, <code>requires_fasting</code></td><td><code>code</code> unique</td></tr>
+<tr><td><code>health_packages</code></td><td>seed</td><td><code>external_package_code</code>, <code>package_name_th</code>, <code>price</code>, <code>item_codes[]</code>, <code>needs_blood</code>, <code>requires_fasting</code>, <code>is_addon</code></td><td>-</td></tr>
+<tr><td><code>pdpa_consents</code></td><td>ผู้ป่วย</td><td><code>line_user_id</code>, <code>consented_at</code>, <code>consent_version</code></td><td>-</td></tr>
+<tr><td><code>patients</code></td><td>ผู้ป่วย, เจ้าหน้าที่ (HN)</td><td><code>line_user_id</code>, <code>identity_method</code>, <code>hn</code>, <code>full_name</code>, <code>phone</code>, <code>national_id_enc</code></td><td><code>line_user_id</code> unique (partial)</td></tr>
+<tr><td><code>screening_sessions</code></td><td>เรา</td><td><code>token</code>, <code>line_user_id</code>, <code>patient_id</code> (ว่างได้)</td><td><code>token</code> unique</td></tr>
+<tr><td><code>package_screenings</code></td><td><b>เว็บเพื่อน</b> (เราเติมฟิลด์จับคู่)</td><td><code>session_token</code>, <code>external_package_code</code>, <code>screened_at</code> · เราเติม <code>patient_id</code>, <code>health_package_id</code>, <code>booked_appointment_request_id</code></td><td><code>session_token</code></td></tr>
+<tr><td><code>seat_claims</code></td><td>เรา</td><td><code>date</code>, <code>session</code>, <code>kind</code> (seat/blood), <code>slot_key</code>, <code>status</code> (held/booked), <code>claim_id</code>, <code>expires_at</code>, <code>expires_utc</code>, <code>request_id</code>, <code>waiting_medhis_cancel</code></td><td><code>seat_unique</code>, TTL <code>hold_ttl_utc</code></td></tr>
+<tr><td><code>appointment_requests</code></td><td>เรา, แอดมิน</td><td><code>status</code>, <code>active</code>, <code>requested_datetime</code>, <code>session</code>, <code>item_codes</code>, <code>package_codes</code>, <code>needs_*</code>, <code>slip_image</code>, <code>slip_sent_at</code>, <code>medhis_keyed_at</code>, <code>canceled_at</code>, <code>cancel_reason</code>, <code>cancel_hours_before</code>, <code>medhis_cancel_needed</code>, <code>medhis_canceled_at</code></td><td><code>one_active_booking</code> (partial)</td></tr>
+<tr><td><code>admins</code></td><td>seed</td><td><code>username</code>, <code>password_hash</code>, <code>role</code></td><td><code>username</code> unique</td></tr>
+<tr><td><code>line_outbox</code></td><td>เรา</td><td>ข้อความที่รอส่ง LINE (ยังไม่มีตัวส่ง)</td><td>-</td></tr>
+</tbody></table></div>
+<p><b>ทำไม <code>requested_datetime</code> เป็นวัน + เวลาเริ่มช่วง:</b> ใช้ฟิลด์เดิมของ <code>appointment_requests</code> ที่แชตบอตใช้อยู่แล้ว เก็บ 08:30 หรือ 13:00 แล้วเก็บ <code>session</code> แยกอีกช่อง</p>
+<p><b>ทำไมเวลาไม่มี timezone:</b> <code>db.now()</code> คืนเวลาไทยแบบ naive กติกาทั้งหมดคิดเป็นเวลาไทย ถ้าปนกับ UTC จะผิด 7 ชั่วโมง มีแค่ <code>expires_utc</code> ที่เป็น UTC เพราะ TTL index ต้องใช้ ในเทสต์ <code>db.set_now()</code> หยุดนาฬิกาไว้ที่เวลาที่ต้องการ</p>
+<p>ภาพ ER อยู่ที่ <code>specs/checkup_er_1_screening.png</code> (ตัวตน คัดกรอง แพ็กเกจ) และ <code>specs/checkup_er_2_booking.png</code> (การจอง ที่นั่ง ค่าตั้งค่า)</p>
+</section>
+
+<!-- 15 -->
+<section id="api">
+<h2><span class="no">15</span>API ทั้งหมด (27 เส้น ขึ้นต้นด้วย <code>/api</code>)</h2>
+<p>ตัวตนผู้ป่วย = header <code>X-Line-User-Id</code> · ตัวตนเจ้าหน้าที่ = cookie <code>session_id</code> · error ทุกตัวเป็น <code>{"detail": {"code", "message"}}</code> รูปแบบ request/response เต็มอยู่ใน <code>specs/checkup_api.md</code></p>
+<h3>ผู้ป่วย</h3>
+<div class="tw"><table>
+<thead><tr><th>method + path</th><th>ต้องผ่าน</th><th>ทำอะไร</th></tr></thead>
+<tbody>
+<tr><td><code>GET /health</code></td><td>-</td><td>เช็กว่าเซิร์ฟเวอร์ทำงาน และใช้ Mongo หรือหน่วยความจำ</td></tr>
+<tr><td><code>GET /me</code></td><td>header</td><td>สถานะ consent / ลงทะเบียน / มีแพ็กเกจ / มีนัด</td></tr>
+<tr><td><code>POST /consent</code></td><td>header</td><td>ยินยอม</td></tr>
+<tr><td><code>POST /register</code></td><td>consent</td><td>HN หรือ ชื่อ + เบอร์ + เลขบัตร</td></tr>
+<tr><td><code>POST /screening/session</code></td><td>header</td><td>สร้าง token คัดกรอง</td></tr>
+<tr><td><code>GET /screening/catalog</code></td><td>-</td><td>รายการแพ็กเกจ (หน้าแทนใช้)</td></tr>
+<tr><td><code>POST /screening/mock</code></td><td>token</td><td>หน้าแทนเว็บเพื่อน บันทึกแพ็กเกจที่เลือก</td></tr>
+<tr><td><code>GET /my/packages</code></td><td>ลงทะเบียน</td><td>แพ็กเกจล่าสุด + ต้องงดอาหาร/เจาะเลือด + ข้อความเตรียมตัว</td></tr>
+<tr><td><code>GET /booking/days</code></td><td>ลงทะเบียน</td><td>5 วัน × เช้า/บ่าย + hold ปัจจุบัน + เวลาเซิร์ฟเวอร์</td></tr>
+<tr><td><code>POST /booking/hold</code></td><td>ลงทะเบียน</td><td>กันที่นั่ง 15 นาที</td></tr>
+<tr><td><code>POST /booking/confirm</code></td><td>ลงทะเบียน</td><td>hold → นัด <code>pending_staff</code></td></tr>
+<tr><td><code>GET /my/booking</code></td><td>ลงทะเบียน</td><td>นัดปัจจุบัน + นัดที่ยกเลิกล่าสุด + รายการเหตุผลยกเลิก</td></tr>
+<tr><td><code>GET /my/booking/slip</code></td><td>ลงทะเบียน</td><td>ไฟล์รูปใบนัด</td></tr>
+<tr><td><code>POST /my/booking/cancel</code></td><td>ลงทะเบียน</td><td>ยกเลิก <code>{reason?, wants_reschedule}</code> (นัดที่ยืนยันแล้ว ที่นั่งคืนเมื่อเจ้าหน้าที่ยกเลิกใน MEDHIS)</td></tr>
+</tbody></table></div>
+<h3>เจ้าหน้าที่</h3>
+<div class="tw"><table>
+<thead><tr><th>method + path</th><th>ทำอะไร</th></tr></thead>
+<tbody>
+<tr><td><code>POST /admin/login</code> · <code>POST /admin/logout</code> · <code>GET /admin/me</code></td><td>เข้า/ออก/ดูว่าเป็นใคร</td></tr>
+<tr><td><code>GET /admin/bookings?status=</code></td><td>รายการจอง (<code>pending_staff</code> / <code>confirmed</code> / <code>canceled</code> / <code>medhis_cancel</code> / ว่าง = ทั้งหมด) เลขบัตรปิดบัง</td></tr>
+<tr><td><code>GET /admin/bookings/{id}</code></td><td>รายละเอียด เลขบัตรเต็ม</td></tr>
+<tr><td><code>POST /admin/bookings/{id}/confirm</code></td><td>multipart: <code>slip</code> (ไฟล์) + <code>hn</code> (ไม่บังคับ)</td></tr>
+<tr><td><code>GET /admin/bookings/{id}/slip</code></td><td>ดูใบนัดที่ส่งแล้ว</td></tr>
+<tr><td><code>POST /admin/bookings/{id}/medhis-canceled</code></td><td>ปิดงานยกเลิกใน MEDHIS และคืนที่นั่ง</td></tr>
+<tr><td><code>GET /admin/config</code> · <code>PUT /admin/config</code></td><td>อ่าน/แก้ค่าตั้งค่า (รวมวันหยุด และ <code>holiday_auto</code>)</td></tr>
+<tr><td><code>PUT /admin/overrides</code> · <code>DELETE /admin/overrides/{day}</code></td><td>ปรับเฉพาะวัน</td></tr>
+<tr><td><code>GET /admin/occupancy</code></td><td>ที่นั่ง 10 วันทำการถัดไป</td></tr>
+</tbody></table></div>
+<h3>รหัส error ที่หน้าเว็บอาจเจอ</h3>
+<div class="tw"><table>
+<thead><tr><th>code</th><th>HTTP</th><th>เมื่อไหร่</th></tr></thead>
+<tbody>
+<tr><td><code>no_identity</code></td><td>401</td><td>ไม่มี header ตัวตน</td></tr>
+<tr><td><code>no_consent</code> / <code>not_registered</code></td><td>403</td><td>ยังไม่ยินยอม / ยังไม่กรอกตัวตน</td></tr>
+<tr><td><code>no_package</code></td><td>400</td><td>ยังไม่ได้ทำแบบคัดกรอง</td></tr>
+<tr><td><code>already_booked</code></td><td>409</td><td>มีนัดอยู่แล้ว</td></tr>
+<tr><td><code>full</code> / <code>hold_expired_full</code></td><td>409</td><td>ช่วงนั้นเต็ม / hold หมดเวลาและเต็มแล้ว</td></tr>
+<tr><td><code>fasting_am_only</code>, <code>day_not_bookable</code>, <code>bad_session</code>, <code>no_hold</code>, <code>bad_reason</code>, <code>bad_input</code>, <code>bad_token</code></td><td>400</td><td>ข้อมูลไม่ผ่านกติกา</td></tr>
+<tr><td><code>too_late</code> / <code>not_pending</code></td><td>409</td><td>เลยเวลายกเลิก / นัดไม่ได้รอเจ้าหน้าที่แล้ว</td></tr>
+<tr><td><code>no_booking</code> / <code>no_slip</code></td><td>404</td><td>ไม่พบนัด / ยังไม่มีใบนัด</td></tr>
+<tr><td><code>not_logged_in</code> / <code>bad_login</code></td><td>401</td><td>ฝั่งเจ้าหน้าที่</td></tr>
+</tbody></table></div>
+</section>
+
+<!-- 16 -->
+<section id="frontend">
+<h2><span class="no">16</span>Frontend (React)</h2>
+<h3>16.1 ไม่มี router library</h3>
+<p><code>App.jsx</code> อ่าน <code>window.location.hash</code> แล้วเลือกหน้า: <code>#/admin</code> → <code>Admin</code>, <code>#/screening?token=...</code> → <code>Screening</code>, อื่นๆ → <code>Patient</code> ใช้ hash เพราะ build เป็นไฟล์ static แล้ววางที่ไหนก็ได้ ไม่ต้องตั้งเซิร์ฟเวอร์ให้ส่ง <code>index.html</code> ทุก path</p>
+
+<h3>16.2 <code>api.js</code>: ทุกคำขอผ่านที่นี่</h3>
+<span class="file">src/api.js</span>
+<pre><code><span class="k">export async function</span> <span class="f">api</span>(path, { method = <span class="s">"GET"</span>, body, form, raw } = {}) {
+  <span class="k">const</span> headers = { <span class="s">"X-Line-User-Id"</span>: getUid() };
+  <span class="k">let</span> payload;
+  <span class="k">if</span> (form) payload = form;
+  <span class="k">else if</span> (body !== undefined) { headers[<span class="s">"Content-Type"</span>] = <span class="s">"application/json"</span>; payload = JSON.stringify(body); }
+  <span class="k">const</span> res = <span class="k">await</span> fetch(BASE + path, { method, headers, body: payload,
+    credentials: BASE.startsWith(<span class="s">"http"</span>) ? <span class="s">"include"</span> : <span class="s">"same-origin"</span> });
+  <span class="k">if</span> (!res.ok) {
+    <span class="k">let</span> detail = {};
+    <span class="k">try</span> { detail = (<span class="k">await</span> res.json()).detail || {}; } <span class="k">catch</span> { }
+    <span class="k">const</span> err = <span class="k">new</span> Error(detail.message || <span class="s">"เกิดข้อผิดพลาด กรุณาลองใหม่"</span>);
+    err.code = detail.code; err.status = res.status;
+    <span class="k">throw</span> err;
+  }
+  <span class="k">return</span> raw ? res : res.json();
+}</code></pre>
+<ul>
+<li><code>body</code> = ส่ง JSON · <code>form</code> = ส่ง <code>FormData</code> (อัปโหลดใบนัด ไม่ใส่ Content-Type ให้เบราว์เซอร์ใส่ boundary เอง) · <code>raw</code> = ได้ response ดิบ (ใช้กับรูป)</li>
+<li><code>credentials: "include"</code> เมื่อ API อยู่คนละโดเมน (cookie ของแอดมินถึงจะติดไป)</li>
+<li><code>imageUrl(path)</code> ดึงรูปผ่าน <code>api()</code> (เพื่อให้มี header ตัวตน) แล้วแปลงเป็น blob URL ใส่ <code>&lt;img&gt;</code> ได้ ต้อง <code>URL.revokeObjectURL</code> คืนหน่วยความจำเมื่อเลิกใช้</li>
+<li><code>thDate</code> / <code>thShort</code> แสดงวันที่ภาษาไทย พ.ศ. ด้วย <code>toLocaleDateString("th-TH")</code> ต่อ <code>"T00:00:00"</code> เพื่อให้เป็นเที่ยงคืนเวลาท้องถิ่น (ไม่งั้นบางเครื่องเลื่อนเป็นวันก่อนหน้า)</li>
+</ul>
+
+<h3>16.3 <code>Patient.jsx</code>: หน้าไหนแสดงเมื่อไหร่</h3>
+<pre><code>{me && !me.consented &amp;&amp; &lt;Consent onDone={load} /&gt;}
+{me &amp;&amp; me.consented &amp;&amp; !me.registered &amp;&amp; &lt;Identity onDone={load} /&gt;}
+{me &amp;&amp; me.registered &amp;&amp; view === <span class="s">"home"</span> &amp;&amp; &lt;Home ... /&gt;}
+{me &amp;&amp; me.registered &amp;&amp; view === <span class="s">"days"</span> &amp;&amp; &lt;DayPicker ... /&gt;}</code></pre>
+<p>หน้าจอถูกกำหนดจาก <code>/me</code> ทั้งหมด หลังทำแต่ละขั้นเสร็จ เรียก <code>load()</code> ใหม่ หน้าก็เปลี่ยนเอง ไม่ต้องจำ state ซับซ้อน</p>
+<div class="tw"><table>
+<thead><tr><th>component</th><th>เรียก API</th><th>แสดงอะไร</th></tr></thead>
+<tbody>
+<tr><td><code>Consent</code></td><td><code>POST /consent</code></td><td>ข้อความ PDPA + ช่องติ๊กยินยอม ปุ่มกดไม่ได้จนกว่าจะติ๊ก</td></tr>
+<tr><td><code>Identity</code></td><td><code>POST /register</code></td><td>เริ่มที่ช่อง HN ปุ่ม "ไม่มี HN หรือจำไม่ได้" สลับเป็นชื่อ/เบอร์/เลขบัตร</td></tr>
+<tr><td><code>Home</code></td><td><code>GET /my/booking</code> + <code>GET /my/packages</code> พร้อมกัน</td><td>มีนัด → <code>BookingCard</code> · ไม่มีแพ็กเกจ → ปุ่มทำแบบคัดกรอง · มีแพ็กเกจ → การ์ดแพ็กเกจ + การเตรียมตัว + "จองผ่านระบบ"</td></tr>
+<tr><td><code>DayPicker</code></td><td><code>GET /booking/days</code>, <code>POST /booking/hold</code>, <code>POST /booking/confirm</code></td><td>5 วัน × เช้า/บ่าย → หน้ายืนยันพร้อมนับถอยหลัง</td></tr>
+<tr><td><code>BookingCard</code></td><td><code>GET /my/booking/slip</code>, <code>POST /my/booking/cancel</code></td><td>สถานะ วันเวลา ใบนัด การเตรียมตัว ปุ่มยกเลิก</td></tr>
+</tbody></table></div>
+<h4>นับถอยหลัง 15 นาที</h4>
+<span class="file">src/Patient.jsx · DayPicker</span>
+<pre><code><span class="k">const</span> secondsLeft = (expires, now) => Math.max(0, Math.round((<span class="k">new</span> Date(expires) - <span class="k">new</span> Date(now)) / 1000));
+...
+useEffect(() => {
+  <span class="k">if</span> (!hold) <span class="k">return</span> undefined;
+  <span class="k">const</span> t = setInterval(() => setHold((h) => (h ? { ...h, left: Math.max(0, h.left - 1) } : h)), 1000);
+  <span class="k">return</span> () => clearInterval(t);
+}, [hold?.date, hold?.session]);</code></pre>
+<p>คิดวินาทีที่เหลือจาก <code>expires_at − now</code> ของ<b>เซิร์ฟเวอร์</b>ครั้งเดียว แล้วลดทีละ 1 ทุกวินาที <code>useEffect</code> ผูกกับวันและช่วง เปลี่ยนที่นั่งเมื่อไหร่ timer เก่าถูกล้างและเริ่มใหม่ หมดเวลาแล้วยังกดยืนยันได้ (backend ลองจองใหม่ให้)</p>
+<p>ถ้ากดแล้ว error (เช่นเต็ม) หน้าเว็บแสดงข้อความแล้ว <code>load()</code> ใหม่ ผู้ป่วยจึงเห็นสถานะล่าสุดทันที</p>
+
+<h3>16.4 <code>Admin.jsx</code></h3>
+<ul>
+<li><code>Admin</code> เรียก <code>/admin/me</code> ก่อน ไม่ได้ login → <code>Login</code> ได้ → แถบ 4 แท็บ</li>
+<li><code>useList(path)</code> hook เล็กๆ โหลดรายการ คืน <code>{rows, error, load}</code> ใช้ซ้ำใน 3 แท็บ</li>
+<li><code>Bookings</code> + <code>Detail</code>: ตารางซ้าย รายละเอียดขวา ฟอร์มยืนยันส่ง <code>FormData</code> (<code>slip</code>, <code>hn</code>)</li>
+<li><code>Settings</code>: แก้ค่าในหน่วยความจำก่อน กด "บันทึกการตั้งค่า" ถึงส่ง <b>วันหยุดบันทึกแยก</b> (<code>saveHolidays</code>) เพิ่ม/ลบ/แก้ชื่อทีละวันแล้วบันทึกทันที โดยไม่ทับค่าอื่นที่ยังไม่ได้บันทึก</li>
+<li><code>Holidays</code>: ตารางเลื่อนได้ ซ่อนวันที่ผ่านแล้ว (ติ๊กเพื่อแสดง) ชื่อวันหยุดแก้ในช่องแล้วบันทึกเมื่อออกจากช่อง (<code>onBlur</code>) คอลัมน์ "ที่มา" มาจาก <code>holiday_sources</code></li>
+</ul>
+<h3>16.5 หน้าตา (<code>styles.css</code>)</h3>
+<ul>
+<li>สีหลัก <code>--brand: #c2410c</code> (ส้ม KMCH ที่ผ่าน contrast AA บนพื้นขาว) สีโลโก้อื่นใช้แค่ตกแต่ง</li>
+<li><code>.phone</code> กว้างไม่เกิน 440px ให้หน้าผู้ป่วยเหมือนใน LINE แม้เปิดบนคอม</li>
+<li>คลาสสถานะ <code>.badge.pending_staff</code> / <code>.confirmed</code> / <code>.canceled</code> ใช้ชื่อเดียวกับค่าใน API จึงใส่ <code>className={"badge " + b.status}</code> ได้ตรงๆ</li>
+</ul>
+</section>
+
+<!-- 17 -->
+<section id="tests">
+<h2><span class="no">17</span>เทสต์</h2>
+<pre><code>.venv/bin/python -m pytest -q                         <span class="c"># 57 ผ่าน 1 ข้าม (ข้อที่ต้องใช้ Mongo จริง)</span>
+CHECKUP_TEST_MONGO_URL=mongodb://localhost:27017 \
+  .venv/bin/python -m pytest tests/test_checkup_api.py -q   <span class="c"># 13 ข้อ กับ Mongo จริง</span></code></pre>
+<div class="tw"><table>
+<thead><tr><th>ไฟล์</th><th>ทดสอบอะไร</th><th>ตัวอย่างชื่อเทสต์</th></tr></thead>
+<tbody>
+<tr><td><code>test_checkup_booking.py</code> (21)</td><td>กติกาใน <code>checkup_booking.py</code> ไม่ใช้ DB</td><td><code>test_lead_time_is_booking_day_plus_two_working_days</code>, <code>test_fasting_patient_can_only_pick_am</code>, <code>test_many_people_never_overbook_when_holding</code>, <code>test_staff_confirm_then_cancel_flags_medhis</code></td></tr>
+<tr><td><code>test_checkup_api.py</code> (13)</td><td>ผ่าน HTTP จริงด้วย <code>TestClient</code> ตั้งแต่คัดกรองจนยกเลิก</td><td><code>test_screening_first_then_consent_then_identity</code>, <code>test_session_capacity_and_pm_blood_quota</code>, <code>test_admin_confirm_slip_and_patient_cancel</code>, <code>test_seat_of_a_confirmed_booking_waits_for_the_medhis_cancel</code>, <code>test_holidays_fill_themselves_in_for_the_next_year</code>, <code>test_concurrent_holds_never_overbook</code></td></tr>
+<tr><td><code>test_checkup_slots.py</code></td><td>รุ่นสล็อต 10 นาทีเดิม (ไม่ได้ใช้แล้ว)</td><td>เก็บไว้เทียบ</td></tr>
+</tbody></table></div>
+<ul>
+<li><b>นาฬิกาหยุด:</b> fixture ตั้ง <code>dbm.set_now(datetime(2026, 12, 2, 10, 0))</code> (พุธ 10:00) วันนัดเร็วสุดจึงเป็นศุกร์ 4 ธ.ค. จันทร์ 7 ธ.ค. เป็นวันหยุดชดเชย วันถัดไปจึงเป็นอังคาร 8</li>
+<li><b>ไม่แตะข้อมูลจริง:</b> ไม่ตั้ง <code>CHECKUP_TEST_MONGO_URL</code> = mongomock ในหน่วยความจำ ตั้ง = สร้างฐาน <code>kmch_checkup_test_&lt;สุ่ม&gt;</code> แล้วลบทิ้งหลังเทสต์ ไม่ใช้ <code>kmch_chatbot</code></li>
+<li><b>เทสต์คนกดพร้อมกัน</b> (<code>test_concurrent_holds_never_overbook</code>) ยิง hold จากหลาย thread พร้อมกัน แล้วตรวจว่าไม่เกินความจุ ต้องใช้ Mongo จริงเพราะ mongomock ไม่ได้จำลองการแข่งกันจริง</li>
+<li>ข้อมูลทดสอบสร้างผ่านฟังก์ชัน <code>join()</code> ซึ่งทำตามลำดับจริง: คัดกรอง → consent → ลงทะเบียน</li>
+</ul>
+</section>
+
+<!-- 18 -->
+<section id="specs">
+<h2><span class="no">18</span>เอกสาร .md แต่ละไฟล์</h2>
+<div class="tw"><table>
+<thead><tr><th>ไฟล์</th><th>อ่านเพื่อ</th><th>สถานะ</th></tr></thead>
+<tbody>
+<tr><td><code>specs/checkup_end_to_end_flow.md</code></td><td>flow ทั้งเส้นตั้งแต่แอดไลน์จนชำระเงิน ใครทำอะไร สมมติฐาน 6 ข้อ ความเสี่ยง</td><td><span class="tag ok">ใช้ได้</span>เริ่มอ่านไฟล์นี้</td></tr>
+<tr><td><code>specs/checkup_system.md</code></td><td>ภาพรวมระบบที่สร้างจริง หน้าจอ หน้าแอดมิน งานที่เหลือ</td><td><span class="tag ok">ใช้ได้</span></td></tr>
+<tr><td><code>specs/checkup_backend.md</code></td><td>โครงไฟล์ backend วิธีรัน งานที่เหลือ</td><td><span class="tag ok">ใช้ได้</span>จำนวนเทสต์ในไฟล์เก่า</td></tr>
+<tr><td><code>specs/checkup_api.md</code></td><td>รูปแบบ request/response ทุก endpoint (สำเนาใน <code>kmch-frontend/docs/API.md</code>)</td><td><span class="tag ok">ใช้ได้</span>ตรงกับโค้ดครบ 27 เส้น</td></tr>
+<tr><td><code>specs/checkup_booking_v2.md</code></td><td>ที่มาของกติกา เหตุผลแต่ละข้อ ค่าที่โรงพยาบาลสนใจจากการยกเลิก</td><td><span class="tag warn">บางส่วนเก่า</span>§2 ข้อ 4 (counter) ถูกแทนด้วยเอกสารต่อที่นั่ง · บอกว่าเทสต์ 20 ข้อ (จริง 21)</td></tr>
+<tr><td><code>specs/checkup_data_model.md</code></td><td>ER เหตุผลที่ฝัง <code>item_codes</code> ในแพ็กเกจ</td><td><span class="tag warn">บางส่วนเก่า</span>§3 อธิบาย <code>seat_no</code> ที่คนเจาะเลือดใช้เลขต้น คนไม่เจาะใช้เลขท้าย แต่โค้ดจริงใช้ <code>slot_key</code> S01… + ช่อง B แยก (หัวข้อ 8) · หัวไฟล์ยังเขียนว่า "ยังไม่มีโค้ดใช้"</td></tr>
+<tr><td><code>schema.md</code></td><td>ทุก collection ของทั้งโปรเจกต์ (แชตบอต + ตรวจสุขภาพ)</td><td><span class="tag ok">ใช้ได้</span></td></tr>
+<tr><td><code>README.md</code></td><td>วิธีรันแบบสั้น</td><td><span class="tag ok">ใช้ได้</span></td></tr>
+</tbody></table></div>
+<div class="box info"><p>เมื่อเอกสารขัดกัน ให้ถือ<b>โค้ดและเทสต์</b>เป็นหลัก รองลงมาคือหมายเหตุ "อัปเดต วันที่" ที่ใหม่ที่สุดในหัวไฟล์ สเปกในโปรเจกต์นี้ไม่ลบของเก่า แต่เขียนหมายเหตุทับว่าข้อไหนเลิกใช้</p></div>
+</section>
+
+<!-- 19 -->
+<section id="temp">
+<h2><span class="no">19</span>ของชั่วคราวและความปลอดภัย</h2>
+<h3>ต้องเปลี่ยนก่อนใช้จริง</h3>
+<div class="tw"><table>
+<thead><tr><th>ตอนนี้</th><th>ต้องเป็น</th><th>แก้ที่</th></tr></thead>
+<tbody>
+<tr><td>header <code>X-Line-User-Id</code> สุ่มจาก localStorage <span class="tag bad">สำคัญสุด</span></td><td>LIFF ID token ที่ backend ตรวจกับ LINE</td><td><code>api.js getUid()</code>, <code>api.py line_id()</code></td></tr>
+<tr><td>หน้าแทนเว็บคัดกรอง + <code>/screening/mock</code></td><td>เว็บเพื่อนเขียน <code>package_screenings</code> เอง ด้วยบัญชี Mongo ที่เขียนได้เฉพาะ collection นั้น</td><td>ลบ <code>Screening.jsx</code>, endpoint mock</td></tr>
+<tr><td>ข้อความ LINE อยู่ใน <code>line_outbox</code></td><td>ตัวส่ง LINE push จริง</td><td>worker ใหม่อ่าน <code>line_outbox</code></td></tr>
+<tr><td>HN ที่ผู้ป่วยกรอกไม่ได้ตรวจ</td><td>เจ้าหน้าที่ตรวจกับ MEDHIS ตอนทำนัด (ตอนนี้แค่เตือนในหน้าแอดมิน)</td><td>-</td></tr>
+<tr><td>ธงงดอาหาร/เจาะเลือด และข้อความเตรียมตัวเป็นร่าง</td><td>พยาบาลยืนยัน</td><td><code>checkup_slots.ITEM_FLAGS</code>, หน้าแอดมิน</td></tr>
+<tr><td>ใบนัดเก็บในโฟลเดอร์บนเครื่อง</td><td>ที่เก็บที่สำรองได้และคุมสิทธิ์ (รูปมีข้อมูลผู้ป่วย)</td><td><code>service.staff_confirm</code>, <code>slip_path</code></td></tr>
+</tbody></table></div>
+<h3>สิ่งที่ทำไว้แล้ว</h3>
+<ul>
+<li>เลขบัตรเข้ารหัสก่อนบันทึก ปิดบังในรายการ</li>
+<li>รหัสผ่านแอดมินเป็น bcrypt, cookie httponly + samesite, ข้อความ login ผิดเหมือนกันทุกกรณี</li>
+<li>เว็บคัดกรองรู้แค่ token สุ่ม ไม่รู้ตัวตน</li>
+<li>ใบนัดดูได้เฉพาะเจ้าของนัดและเจ้าหน้าที่ ชื่อไฟล์ตั้งโดยระบบ จำกัดชนิดและขนาดไฟล์</li>
+<li>ค่าตั้งค่าตรวจช่วงทุกตัว</li>
+</ul>
+<div class="box bad"><p><b>ห้าม commit:</b> <code>.env</code> (รหัสผ่านแอดมิน), <code>data/</code> (กุญแจเข้ารหัสและรูปใบนัด) repo ทั้งสองบน GitHub เป็น public ทุกอย่างที่ commit คือเผยแพร่</p></div>
+</section>
+
+<!-- 20 -->
+<section id="howto">
+<h2><span class="no">20</span>อยากแก้ X ไปแก้ที่ไหน</h2>
+<div class="tw"><table>
+<thead><tr><th>อยากทำ</th><th>แก้ที่</th></tr></thead>
+<tbody>
+<tr><td>เปลี่ยนความจุ เวลา ตัดรอบ วันที่แสดง ข้อความเตรียมตัว</td><td>หน้าแอดมิน → ตั้งค่า (ไม่ต้องแก้โค้ด) ค่าเริ่มต้นของฐานข้อมูลใหม่อยู่ที่ <code>seed.DEFAULT_CONFIG</code></td></tr>
+<tr><td>เปลี่ยนกติกา เช่น ให้คนงดอาหารจองบ่ายได้</td><td><code>checkup_booking.py</code> (<code>day_options</code>, <code>make_hold</code>) + แก้เทสต์ใน <code>test_checkup_booking.py</code> + สเปก <code>checkup_booking_v2.md</code></td></tr>
+<tr><td>เปลี่ยนเงื่อนไขยกเลิก เช่น ต้องก่อน 24 ชม.</td><td><code>checkup_booking.can_cancel</code></td></tr>
+<tr><td>เปลี่ยนว่าที่นั่งของนัดที่ยกเลิกคืนเมื่อไหร่</td><td><code>service.cancel</code> (ลบหรือติดธง <code>waiting_medhis_cancel</code>) และ <code>service.mark_medhis_canceled</code></td></tr>
+<tr><td>เพิ่มเหตุผลยกเลิก</td><td><code>checkup_booking.CANCEL_REASONS</code> (หน้าเว็บดึงจาก API เอง)</td></tr>
+<tr><td>เปลี่ยนข้อความ error</td><td><code>service.MESSAGES</code></td></tr>
+<tr><td>เพิ่มแพ็กเกจหรือรายการตรวจ</td><td><code>seed.PACKAGE_SEED</code>, <code>ITEM_NAMES</code>, <code>checkup_slots.ITEM_FLAGS</code> (ฐานข้อมูลเดิมต้องเพิ่มเอง เพราะ seed ไม่ทับ)</td></tr>
+<tr><td>เพิ่ม endpoint</td><td><code>api.py</code> (HTTP) + <code>service.py</code> (DB) + เทสต์ใน <code>test_checkup_api.py</code> + <code>specs/checkup_api.md</code></td></tr>
+<tr><td>เพิ่มบริการอื่น (เช่น ฉีดวัคซีน)</td><td>ทุกอย่างแยกด้วย <code>service_id</code> แล้ว เพิ่มเอกสาร <code>services</code> + <code>booking_configs</code> ใหม่ ส่วน API ตอนนี้ผูกกับบริการเดียว (<code>app.state.service</code>) ต้องเพิ่มพารามิเตอร์บริการ</td></tr>
+<tr><td>เปลี่ยนสีหรือหน้าตา</td><td><code>kmch-frontend/src/styles.css</code> (ตัวแปรใน <code>:root</code>)</td></tr>
+<tr><td>ต่อ LINE จริง</td><td>หัวข้อ 19 แถวแรก</td></tr>
+</tbody></table></div>
+</section>
+
+<!-- 21 -->
+<section id="glossary">
+<h2><span class="no">21</span>คำศัพท์</h2>
+<dl class="gl">
+<dt>Hold</dt><dd>การกันที่นั่งชั่วคราว 15 นาทีระหว่างผู้ป่วยกดยืนยัน</dd>
+<dt>Session (ช่วง)</dt><dd>ช่วงเช้า AM หรือช่วงบ่าย PM ไม่ใช่ session ของการ login</dd>
+<dt>วันทำการ</dt><dd>จันทร์-ศุกร์ ที่ไม่ใช่วันหยุดและไม่ได้ถูกปิด</dd>
+<dt>Pure function</dt><dd>ฟังก์ชันที่ผลขึ้นกับอินพุตอย่างเดียว ไม่อ่านไม่เขียนอะไรข้างนอก</dd>
+<dt>Unique index</dt><dd>กฎในฐานข้อมูลว่าค่าชุดนี้ซ้ำไม่ได้ ฐานข้อมูลปฏิเสธเองแม้โค้ดพลาด</dd>
+<dt>Partial index</dt><dd>index ที่นับเฉพาะเอกสารที่ตรงเงื่อนไข (เช่น <code>active: true</code>)</dd>
+<dt>TTL index</dt><dd>index ที่ให้ MongoDB ลบเอกสารเองเมื่อถึงเวลา</dd>
+<dt>Race condition</dt><dd>บั๊กที่เกิดเมื่อ 2 คำขอทำงานซ้อนกันแล้วผลผิด เช่น 2 คนได้ที่นั่งเดียวกัน</dd>
+<dt>mongomock</dt><dd>MongoDB ปลอมในหน่วยความจำ ใช้ตอนเทสต์หรือเมื่อไม่มี Mongo</dd>
+<dt>Seed</dt><dd>ข้อมูลเริ่มต้นที่ใส่ตอนเปิดเซิร์ฟเวอร์ครั้งแรก</dd>
+<dt>MEDHIS</dt><dd>ระบบเวชระเบียนของโรงพยาบาล เจ้าหน้าที่ทำนัดในนั้นเอง ระบบเราไม่ได้เชื่อมตรง</dd>
+<dt>LIFF</dt><dd>LINE Front-end Framework เปิดเว็บใน LINE และให้ token ยืนยันว่าเป็นใคร</dd>
+<dt>Fernet</dt><dd>รูปแบบการเข้ารหัสแบบสมมาตรของไลบรารี <code>cryptography</code> มีทั้งเข้ารหัสและกันการแก้ไข</dd>
+<dt>bcrypt</dt><dd>วิธี hash รหัสผ่านที่ตั้งใจให้ช้า เดารหัสแบบไล่ลองได้ยาก</dd>
+<dt>PDPA</dt><dd>พ.ร.บ.คุ้มครองข้อมูลส่วนบุคคล ต้องขอ consent ก่อนเก็บข้อมูล</dd>
+</dl>
+</section>
+</main>
+</div>
+
+<script>
+// ---------- theme ----------
+(function () {
+  const root = document.documentElement, btns = document.querySelectorAll(".theme button");
+  function apply(t) {
+    if (t === "auto") root.removeAttribute("data-theme"); else root.setAttribute("data-theme", t);
+    btns.forEach((b) => b.classList.toggle("on", b.dataset.t === t));
+    try { localStorage.setItem("guide_theme", t); } catch (e) {}
+  }
+  let saved = "auto"; try { saved = localStorage.getItem("guide_theme") || "auto"; } catch (e) {}
+  apply(saved);
+  btns.forEach((b) => b.addEventListener("click", () => apply(b.dataset.t)));
+})();
+
+// ---------- mobile menu + scroll spy ----------
+(function () {
+  const toc = document.getElementById("toc"), btn = document.getElementById("menuBtn");
+  btn.addEventListener("click", () => { const o = toc.classList.toggle("open"); btn.setAttribute("aria-expanded", o); });
+  toc.addEventListener("click", (e) => { if (e.target.tagName === "A") { toc.classList.remove("open"); btn.setAttribute("aria-expanded", false); } });
+  const links = [...toc.querySelectorAll("a")], map = new Map(links.map((a) => [a.getAttribute("href").slice(1), a]));
+  const obs = new IntersectionObserver((es) => {
+    es.forEach((e) => { if (e.isIntersecting) { links.forEach((a) => a.classList.remove("on")); const a = map.get(e.target.id); if (a) a.classList.add("on"); } });
+  }, { rootMargin: "0px 0px -70% 0px" });
+  document.querySelectorAll("main section").forEach((s) => obs.observe(s));
+})();
+
+// ---------- booking-day calculator (same logic as app/checkup_booking.py) ----------
+(function () {
+  // default holiday list of the system for B.E. 2569-2570 (app/checkup/holidays.py TH_HOLIDAYS)
+  const HOL = new Set(["2026-01-01","2026-01-02","2026-03-03","2026-04-06","2026-04-13","2026-04-14","2026-04-15",
+    "2026-05-04","2026-05-13","2026-06-01","2026-06-03","2026-07-28","2026-07-29","2026-07-30","2026-08-12",
+    "2026-10-13","2026-10-23","2026-12-07","2026-12-10","2026-12-16","2026-12-31",
+    "2027-01-01","2027-02-22","2027-04-06","2027-04-13","2027-04-14","2027-04-15","2027-05-04","2027-05-20",
+    "2027-06-03","2027-07-19","2027-07-20","2027-07-28","2027-08-12","2027-10-13","2027-10-25","2027-12-06",
+    "2027-12-10","2027-12-31"]);
+  const iso = (d) => `${d.getFullYear()}-${String(d.getMonth() + 1).padStart(2, "0")}-${String(d.getDate()).padStart(2, "0")}`;
+  const addDay = (d) => { const x = new Date(d); x.setDate(x.getDate() + 1); return x; };
+  const isWorking = (d) => d.getDay() !== 0 && d.getDay() !== 6 && !HOL.has(iso(d));
+  const th = (d) => d.toLocaleDateString("th-TH", { weekday: "short", day: "numeric", month: "short", year: "2-digit" });
+  const why = (d) => (d.getDay() === 0 || d.getDay() === 6) ? "เสาร์-อาทิตย์" : "วันหยุด";
+
+  function bookingDay(now, cut) {
+    let d = new Date(now.getFullYear(), now.getMonth(), now.getDate());
+    const hm = now.getHours() * 60 + now.getMinutes();
+    if (isWorking(d) && hm < cut) return { d, note: "จองก่อนเวลาตัดรอบในวันทำการ จึงนับวันนี้" };
+    const reason = isWorking(d) ? "จองตั้งแต่เวลาตัดรอบ" : `วันนี้เป็น${why(d)}`;
+    d = addDay(d); while (!isWorking(d)) d = addDay(d);
+    return { d, note: `${reason} จึงนับวันทำการถัดไป` };
+  }
+
+  function run() {
+    const out = document.getElementById("cOut");
+    const v = document.getElementById("cNow").value, c = document.getElementById("cCut").value;
+    const lead = Math.max(0, Math.min(10, parseInt(document.getElementById("cLead").value, 10) || 0));
+    const shown = Math.max(1, Math.min(15, parseInt(document.getElementById("cShown").value, 10) || 1));
+    if (!v || !c) { out.textContent = "กรอกวันเวลาให้ครบ"; return; }
+    const now = new Date(v), [ch, cm] = c.split(":").map(Number), cut = ch * 60 + cm;
+    const bd = bookingDay(now, cut);
+    let d = bd.d, seen = 0; const skipped = [];
+    while (seen < lead) { d = addDay(d); if (isWorking(d)) seen++; else skipped.push(d); }
+    const first = d, days = []; const off = [];
+    let x = first;
+    while (days.length < shown) { if (isWorking(x)) days.push(x); else off.push(x); x = addDay(x); }
+    const inYear = now.getFullYear() >= 2026 && x.getFullYear() <= 2027;
+    out.innerHTML =
+      `<p><b>วันจอง:</b> ${th(bd.d)} <span style="color:var(--muted)">(${bd.note})</span></p>` +
+      `<p><b>วันนัดเร็วสุด:</b> ${th(first)} <span style="color:var(--muted)">(วันจอง + ${lead} วันทำการ${skipped.length ? " ข้าม " + skipped.map(th).join(", ") : ""})</span></p>` +
+      `<p style="margin-bottom:0"><b>${shown} วันที่ผู้ป่วยเห็น:</b></p><div class="days">` +
+      days.map((dd, i) => `<span class="day${i === 0 ? " first" : ""}">${th(dd)}</span>`).join("") +
+      off.filter((o) => o < days[days.length - 1]).map((o) => `<span class="day off" title="${why(o)}">${th(o)}</span>`).join("") +
+      `</div>` + (inYear ? "" : `<p style="color:var(--warn)">ช่วงนี้อยู่นอกปี 2569–2570 ตัวคำนวณนี้ไม่มีวันหยุดของปีนั้น (ระบบจริงเติมให้จากไลบรารี)</p>`);
+  }
+  ["cNow", "cCut", "cLead", "cShown"].forEach((id) => document.getElementById(id).addEventListener("input", run));
+  run();
+})();
+
+// ---------- seat simulator (same steps as service.hold / _insert_first) ----------
+(function () {
+  const CAP = 10, BLOOD = 5;
+  let S, B, people, n, log;
+  const elS = document.getElementById("simS"), elB = document.getElementById("simB"), elLog = document.getElementById("simLog");
+  function reset() { S = Array(CAP).fill(null); B = Array(BLOOD).fill(null); people = []; n = 0; log = ["ช่วงบ่ายว่างทั้งหมด"]; draw(); }
+  function draw() {
+    elS.innerHTML = S.map((p, i) => `<div class="seat ${p ? (p.blood ? "b" : "n") : ""}" title="${p ? p.name : "ว่าง"}">S${String(i + 1).padStart(2, "0")}${p ? "<br>" + p.name : ""}</div>`).join("");
+    elB.innerHTML = B.map((p, i) => `<div class="seat ${p ? "q" : ""}" title="${p ? p.name : "ว่าง"}">B${i + 1}${p ? "<br>" + p.name : ""}</div>`).join("");
+    elLog.textContent = log.join("\n"); elLog.scrollTop = elLog.scrollHeight;
+  }
+  function insertFirst(arr, prefix, who) {
+    for (let i = 0; i < arr.length; i++) { if (!arr[i]) { arr[i] = who; return prefix + (prefix === "S" ? String(i + 1).padStart(2, "0") : i + 1); } }
+    return null;
+  }
+  function add(blood) {
+    n += 1; const who = { name: "P" + n, blood };
+    const s = insertFirst(S, "S", who);
+    if (!s) { log.push(`P${n} (${blood ? "เจาะเลือด" : "ไม่เจาะเลือด"}): ลอง S01–S10 ชนหมด → BookingError("full")`); draw(); return; }
+    if (blood) {
+      const b = insertFirst(B, "B", who);
+      if (!b) {
+        S[S.indexOf(who)] = null;
+        log.push(`P${n} (เจาะเลือด): ได้ ${s} แต่ B1–B5 เต็ม → ลบเอกสาร claim_id นี้ คืน ${s} → "full"`); draw(); return;
+      }
+      log.push(`P${n} (เจาะเลือด): ได้ ${s} + ${b} (2 เอกสาร claim_id เดียวกัน)`);
+    } else log.push(`P${n} (ไม่เจาะเลือด): ได้ ${s}`);
+    people.push(who); draw();
+  }
+  function cancelLast() {
+    const who = people.pop(); if (!who) return;
+    S = S.map((p) => (p === who ? null : p)); B = B.map((p) => (p === who ? null : p));
+    log.push(`${who.name} ยกเลิก (ยังรอเจ้าหน้าที่): delete_many({request_id}) ที่นั่งคืนทันที`); draw();
+  }
+  document.querySelectorAll("#sim [data-add]").forEach((b) => b.addEventListener("click", () => {
+    const a = b.dataset.add; if (a === "r") reset(); else if (a === "x") cancelLast(); else add(a === "1");
+  }));
+  reset();
+})();
+</script>
+</body>
+</html>

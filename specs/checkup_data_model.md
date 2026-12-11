@@ -104,7 +104,7 @@ seat_claims {                   // ใหม่ — 1 แถว = 1 ที่น
 
 ## 5. อัปเดต 2026-12-05 (flow ใหม่ ดู `checkup_end_to_end_flow.md`)
 ประเด็นที่เคยค้างในหัวข้อนี้ตัดสินใจแล้ว:
-1. ยกเลิกนัดตรวจสุขภาพ: คนไข้ยกเลิกเองทันที ไม่ผ่าน `cancel_appointment.md`; ถ้ายกเลิกหลังเจ้าหน้าที่ยืนยัน ตั้ง `medhis_cancel_needed`
+1. ยกเลิกนัดตรวจสุขภาพ: คนไข้ยกเลิกเองทันที ไม่ผ่าน `cancel_appointment.md`; ถ้ายกเลิกหลังเจ้าหน้าที่ยืนยัน ตั้ง `medhis_cancel_needed` และกันที่นั่งไว้ (`seat_claims.waiting_medhis_cancel`) จนเจ้าหน้าที่ยกเลิกใน MEDHIS (2026-12-12)
 2. ยังต้องคีย์เข้า MEDHIS: เจ้าหน้าที่ทำนัดและส่งใบนัด JPEG ผ่านหน้าแอดมิน → `status`: `pending_staff` → `confirmed`
 3. `appointment_requests.status` ของตรวจสุขภาพ: `pending_staff` / `confirmed` / `canceled`
 4. ราคา: อยู่ที่ `service_prices` ที่เดียว (`checkup_items.service_price_id`)
