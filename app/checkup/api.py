@@ -71,7 +71,8 @@ def _booking_view(db, service, req):
     starts = {s["name"]: s["start"] for s in raw["sessions"]}
     return {"id": str(req["_id"]), "date": req["requested_datetime"].date().isoformat(), "session": req["session"],
             "session_start": starts.get(req["session"]), "status": req["status"],
-            "packages": [p["package_name_th"] for p in pk], "items": _item_names(db, req["item_codes"]),
+            "packages": [p["package_name_th"] for p in pk], "without_package": not req.get("package_codes"),
+            "items": _item_names(db, req["item_codes"]),
             "needs_blood": req["needs_blood"], "needs_fasting": req["needs_fasting"],
             "notes": _notes(raw, req["needs_blood"], req["needs_fasting"], req["session"]),
             "has_slip": bool(svc.slip_path(req)),
@@ -156,11 +157,10 @@ def screening_mock(request: Request, body: dict):
 @router.get("/my/packages")
 def my_packages(request: Request, p: dict = Depends(patient_dep)):
     db, service = ctx(request)
-    pk = svc.selected_packages(db, p)
-    _, blood, fasting = svc.needs_of(db, pk)
+    pk, _, blood, fasting = svc.booking_needs(db, p)     # no package: the flags a no-package booking gets
     _, _, _, raw = svc.load_config(db, service)
-    return {"packages": [_package_view(db, x) for x in pk], "needs_blood": blood, "needs_fasting": fasting,
-            "notes": _notes(raw, blood, fasting)}
+    return {"packages": [_package_view(db, x) for x in pk], "without_package": not pk,
+            "needs_blood": blood, "needs_fasting": fasting, "notes": _notes(raw, blood, fasting)}
 
 
 @router.get("/booking/days")

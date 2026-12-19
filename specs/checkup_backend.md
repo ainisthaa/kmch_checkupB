@@ -50,7 +50,8 @@ Python 3.11 · FastAPI · MongoDB (pymongo) · Redis (session เจ้าหน
 | 1 นัดต่อคนต่อบริการ | ดัชนี `one_active_booking` (`db.py`) + `checkup_booking.py: has_active_booking` |
 | เจ้าหน้าที่ยืนยัน + ใบนัด | `service.py: staff_confirm` |
 | ยกเลิกได้ก่อนเวลาเริ่มช่วง / งานยกเลิก MEDHIS | `checkup_booking.py: can_cancel` · `service.py: cancel, mark_medhis_canceled` |
-| เจาะเลือด/งดอาหารของผู้ป่วย | `service.py: selected_packages, needs_of` (อ่านจาก `checkup_items`) |
+| เจาะเลือด/งดอาหารของผู้ป่วย | `service.py: booking_needs, selected_packages, needs_of` (อ่านจาก `checkup_items`) |
+| จองโดยไม่มีแพ็กเกจได้ ถือว่าเจาะเลือด + งดอาหาร (2026-12-19) | `service.py: booking_needs, NO_PACKAGE_NEEDS_BLOOD, NO_PACKAGE_NEEDS_FASTING` |
 | ข้อความผิดพลาดภาษาไทย | `service.py: MESSAGES` |
 | ลำดับ: คัดกรองก่อน → consent ครั้งแรก → ตัวตน | `service.py: new_screening_session, give_consent, register` · `api.py: me` บอกสถานะให้ frontend |
 | ตัวตน: HN ก่อน ไม่มีจึงเป็นชื่อ/เบอร์/เลขบัตร | `service.py: register` (HN ไม่ได้ตรวจกับ MEDHIS) · เลขบัตร `db.py: valid_thai_id` |
@@ -89,7 +90,7 @@ Python 3.11 · FastAPI · MongoDB (pymongo) · Redis (session เจ้าหน
 | ไฟล์ | ครอบคลุม |
 |---|---|
 | `tests/test_checkup_booking.py` (21) | กติกา: ตัดรอบ วันทำการ ความจุ เพดานเจาะเลือด งดอาหาร ล็อก 15 นาที ยกเลิก หลายบริการ |
-| `tests/test_checkup_api.py` (8) | ทั้ง flow ผ่าน HTTP ด้วยฐานข้อมูลในหน่วยความจำและนาฬิกาที่กำหนดเอง: ลงทะเบียน จอง เต็ม ล็อกหมดอายุ ยืนยัน + ใบนัด ยกเลิก งาน MEDHIS ตั้งค่า |
+| `tests/test_checkup_api.py` (14) | ทั้ง flow ผ่าน HTTP ด้วยฐานข้อมูลในหน่วยความจำและนาฬิกาที่กำหนดเอง: ลงทะเบียน จอง จองโดยไม่มีแพ็กเกจ เต็ม ล็อกหมดอายุ ยืนยัน + ใบนัด ยกเลิก งาน MEDHIS ตั้งค่า |
 | `tests/test_checkup_slots.py` (24) | รุ่นสล็อต 10 นาทีเดิม (เก็บไว้เทียบ ไม่ได้ใช้ในระบบ) |
 
 ### ทดสอบกับ MongoDB จริง (2026-12-10, MongoDB 7.0.43 ผ่าน `docker compose up -d mongo redis`)

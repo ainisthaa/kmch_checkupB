@@ -145,6 +145,29 @@ def test_fasting_package_flow(c):
     assert code(c.post("/api/booking/hold", headers=H(1), json={"date": TUE, "session": "AM"})) == "already_booked"
 
 
+def test_booking_without_a_package(c):
+    """2026-12-19: no screening / no package is allowed; treated as blood + fasting (morning only)."""
+    assert c.post("/api/consent", headers=H(5), json={"consent": True}).status_code == 200
+    assert c.post("/api/register", headers=H(5), json={"hn": "6800005"}).status_code == 200
+    assert not c.get("/api/me", headers=H(5)).json()["has_packages"]
+    pk = c.get("/api/my/packages", headers=H(5)).json()
+    assert pk["packages"] == [] and pk["without_package"]
+    assert pk["needs_blood"] and pk["needs_fasting"] and len(pk["notes"]) == 2      # fasting + blood prep
+    d = c.get("/api/booking/days", headers=H(5)).json()
+    assert d["without_package"] and d["needs_fasting"] and len(d["days"]) == 5
+    assert d["days"][0]["am_available"] and not d["days"][0]["pm_available"]
+    assert code(c.post("/api/booking/hold", headers=H(5), json={"date": FRI, "session": "PM"})) == "fasting_am_only"
+    assert c.post("/api/booking/hold", headers=H(5), json={"date": FRI, "session": "AM"}).status_code == 200
+    b = c.post("/api/booking/confirm", headers=H(5)).json()
+    assert b["status"] == "pending_staff" and b["packages"] == [] and b["items"] == [] and b["without_package"]
+    assert b["needs_fasting"] and b["notes"]
+    login(c)
+    a = c.get(f"/api/admin/bookings/{b['id']}").json()
+    assert a["without_package"] and a["packages"] == [] and a["patient"]["hn"] == "6800005"
+    # a booking made with a package says so
+    assert not book(c, 6).json()["without_package"]
+
+
 def test_session_capacity_and_pm_blood_quota(c):
     for u in range(1, 11):
         assert book(c, u).status_code == 200

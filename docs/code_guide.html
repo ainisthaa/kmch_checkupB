@@ -336,7 +336,7 @@ npm run dev                     <span class="c"># เปิด http://localhost:
 <pre><code>api(<span class="s">"/booking/hold"</span>, { method: <span class="s">"POST"</span>, body: { date, session } })</code></pre>
 <code>api.js</code> ใส่ header <code>X-Line-User-Id</code> ให้อัตโนมัติ</li>
 <li><b>api.py</b> · <code>booking_hold</code> มี <code>Depends(patient_dep)</code> ซึ่งอ่าน header หา patient ใน <code>patients</code> ถ้ายังไม่ลงทะเบียนตอบ 403 <code>not_registered</code> จากนั้นแปลง <code>date</code> เป็น <code>date</code> object (ผิดรูปแบบ = <code>bad_input</code>) แล้วเรียก <code>svc.hold(...)</code></li>
-<li><b>service.py</b> · <code>hold()</code> โหลดค่าตั้งค่า (<code>load_config</code>) หาแพ็กเกจล่าสุดของผู้ป่วย คำนวณว่าต้องเจาะเลือด/งดอาหารไหม (<code>needs_of</code>) ลบ hold ที่หมดอายุทิ้ง ลบ hold เก่าของคนนี้ (คนละ 1 hold) แล้วโหลดสถานะที่นั่งทั้งหมด (<code>load_state</code>)</li>
+<li><b>service.py</b> · <code>hold()</code> โหลดค่าตั้งค่า (<code>load_config</code>) หาแพ็กเกจล่าสุดของผู้ป่วย คำนวณว่าต้องเจาะเลือด/งดอาหารไหม (<code>booking_needs</code> → <code>needs_of</code> ไม่มีแพ็กเกจก็จองได้) ลบ hold ที่หมดอายุทิ้ง ลบ hold เก่าของคนนี้ (คนละ 1 hold) แล้วโหลดสถานะที่นั่งทั้งหมด (<code>load_state</code>)</li>
 <li><b>checkup_booking.py</b> · <code>make_hold()</code> ตัดสินว่า "ตามกติกาแล้วจองได้ไหม" คืน <code>(Hold, None)</code> หรือ <code>(None, "full")</code> ฯลฯ</li>
 <li><b>service.py</b> · ถ้ากติกาบอกได้ ก็ <b>insert เอกสารที่นั่งจริง</b> ลง <code>seat_claims</code> ตรงนี้คือด่านจริงที่กันคนกดพร้อมกัน (หัวข้อ 8) ถ้า insert ไม่ได้สักที่ → <code>BookingError("full", 409)</code></li>
 <li><b>api.py</b> · ตอบ <code>{"date","session","expires_at","now"}</code></li>
@@ -653,6 +653,7 @@ out.append(DayOption(day, am, pm, fasting_am_only=needs_fasting))</code></pre>
 <li><code>health_packages.item_codes</code> เก็บรหัสรายการตรวจเป็น array ฝังในแพ็กเกจ (ไม่มีตารางกลาง เหตุผลใน <code>checkup_data_model.md §2</code>)</li>
 <li><code>checkup_items</code> แต่ละรายการมี <code>needs_blood</code> และ <code>requires_fasting</code></li>
 <li><code>needs_of()</code> รวมรายการของทุกแพ็กเกจที่เลือก (ตัดซ้ำ) แล้ว OR ธง: มีรายการเดียวที่ต้องงดอาหาร = ทั้งนัดต้องงดอาหาร</li>
+<li><code>booking_needs()</code> (2026-12-19) ถ้ายังไม่มีแพ็กเกจ ไม่ error แต่คืน <code>[]</code> พร้อมธง <code>NO_PACKAGE_NEEDS_BLOOD</code> / <code>NO_PACKAGE_NEEDS_FASTING</code> (ค่าเริ่มต้น True ทั้งคู่) จึงจองได้เฉพาะช่วงเช้า เจ้าหน้าที่เลือกแพ็กเกจให้ในวันตรวจ นัดแบบนี้มี <code>without_package: true</code></li>
 </ul>
 <div class="tw"><table>
 <thead><tr><th>แพ็กเกจ (seed)</th><th>ราคา</th><th>รายการ</th></tr></thead>
@@ -829,7 +830,6 @@ response.set_cookie(<span class="s">"session_id"</span>, sid, httponly=<span cla
 <tbody>
 <tr><td><code>no_identity</code></td><td>401</td><td>ไม่มี header ตัวตน</td></tr>
 <tr><td><code>no_consent</code> / <code>not_registered</code></td><td>403</td><td>ยังไม่ยินยอม / ยังไม่กรอกตัวตน</td></tr>
-<tr><td><code>no_package</code></td><td>400</td><td>ยังไม่ได้ทำแบบคัดกรอง</td></tr>
 <tr><td><code>already_booked</code></td><td>409</td><td>มีนัดอยู่แล้ว</td></tr>
 <tr><td><code>full</code> / <code>hold_expired_full</code></td><td>409</td><td>ช่วงนั้นเต็ม / hold หมดเวลาและเต็มแล้ว</td></tr>
 <tr><td><code>fasting_am_only</code>, <code>day_not_bookable</code>, <code>bad_session</code>, <code>no_hold</code>, <code>bad_reason</code>, <code>bad_input</code>, <code>bad_token</code></td><td>400</td><td>ข้อมูลไม่ผ่านกติกา</td></tr>
@@ -881,7 +881,7 @@ response.set_cookie(<span class="s">"session_id"</span>, sid, httponly=<span cla
 <tbody>
 <tr><td><code>Consent</code></td><td><code>POST /consent</code></td><td>ข้อความ PDPA + ช่องติ๊กยินยอม ปุ่มกดไม่ได้จนกว่าจะติ๊ก</td></tr>
 <tr><td><code>Identity</code></td><td><code>POST /register</code></td><td>เริ่มที่ช่อง HN ปุ่ม "ไม่มี HN หรือจำไม่ได้" สลับเป็นชื่อ/เบอร์/เลขบัตร</td></tr>
-<tr><td><code>Home</code></td><td><code>GET /my/booking</code> + <code>GET /my/packages</code> พร้อมกัน</td><td>มีนัด → <code>BookingCard</code> · ไม่มีแพ็กเกจ → ปุ่มทำแบบคัดกรอง · มีแพ็กเกจ → การ์ดแพ็กเกจ + การเตรียมตัว + "จองผ่านระบบ"</td></tr>
+<tr><td><code>Home</code></td><td><code>GET /my/booking</code> + <code>GET /my/packages</code> พร้อมกัน</td><td>มีนัด → <code>BookingCard</code> · ไม่มีแพ็กเกจ → ปุ่มทำแบบคัดกรอง หรือจองเลยโดยไม่เลือกแพ็กเกจ (เช้าเท่านั้น) · มีแพ็กเกจ → การ์ดแพ็กเกจ + การเตรียมตัว + "จองผ่านระบบ"</td></tr>
 <tr><td><code>DayPicker</code></td><td><code>GET /booking/days</code>, <code>POST /booking/hold</code>, <code>POST /booking/confirm</code></td><td>5 วัน × เช้า/บ่าย → หน้ายืนยันพร้อมนับถอยหลัง</td></tr>
 <tr><td><code>BookingCard</code></td><td><code>GET /my/booking/slip</code>, <code>POST /my/booking/cancel</code></td><td>สถานะ วันเวลา ใบนัด การเตรียมตัว ปุ่มยกเลิก</td></tr>
 </tbody></table></div>
@@ -916,14 +916,14 @@ useEffect(() => {
 <!-- 17 -->
 <section id="tests">
 <h2><span class="no">17</span>เทสต์</h2>
-<pre><code>.venv/bin/python -m pytest -q                         <span class="c"># 57 ผ่าน 1 ข้าม (ข้อที่ต้องใช้ Mongo จริง)</span>
+<pre><code>.venv/bin/python -m pytest -q                         <span class="c"># 58 ผ่าน 1 ข้าม (ข้อที่ต้องใช้ Mongo จริง)</span>
 CHECKUP_TEST_MONGO_URL=mongodb://localhost:27017 \
-  .venv/bin/python -m pytest tests/test_checkup_api.py -q   <span class="c"># 13 ข้อ กับ Mongo จริง</span></code></pre>
+  .venv/bin/python -m pytest tests/test_checkup_api.py -q   <span class="c"># 14 ข้อ กับ Mongo จริง</span></code></pre>
 <div class="tw"><table>
 <thead><tr><th>ไฟล์</th><th>ทดสอบอะไร</th><th>ตัวอย่างชื่อเทสต์</th></tr></thead>
 <tbody>
 <tr><td><code>test_checkup_booking.py</code> (21)</td><td>กติกาใน <code>checkup_booking.py</code> ไม่ใช้ DB</td><td><code>test_lead_time_is_booking_day_plus_two_working_days</code>, <code>test_fasting_patient_can_only_pick_am</code>, <code>test_many_people_never_overbook_when_holding</code>, <code>test_staff_confirm_then_cancel_flags_medhis</code></td></tr>
-<tr><td><code>test_checkup_api.py</code> (13)</td><td>ผ่าน HTTP จริงด้วย <code>TestClient</code> ตั้งแต่คัดกรองจนยกเลิก</td><td><code>test_screening_first_then_consent_then_identity</code>, <code>test_session_capacity_and_pm_blood_quota</code>, <code>test_admin_confirm_slip_and_patient_cancel</code>, <code>test_seat_of_a_confirmed_booking_waits_for_the_medhis_cancel</code>, <code>test_holidays_fill_themselves_in_for_the_next_year</code>, <code>test_concurrent_holds_never_overbook</code></td></tr>
+<tr><td><code>test_checkup_api.py</code> (14)</td><td>ผ่าน HTTP จริงด้วย <code>TestClient</code> ตั้งแต่คัดกรองจนยกเลิก</td><td><code>test_screening_first_then_consent_then_identity</code>, <code>test_booking_without_a_package</code>, <code>test_session_capacity_and_pm_blood_quota</code>, <code>test_admin_confirm_slip_and_patient_cancel</code>, <code>test_seat_of_a_confirmed_booking_waits_for_the_medhis_cancel</code>, <code>test_holidays_fill_themselves_in_for_the_next_year</code>, <code>test_concurrent_holds_never_overbook</code></td></tr>
 <tr><td><code>test_checkup_slots.py</code></td><td>รุ่นสล็อต 10 นาทีเดิม (ไม่ได้ใช้แล้ว)</td><td>เก็บไว้เทียบ</td></tr>
 </tbody></table></div>
 <ul>

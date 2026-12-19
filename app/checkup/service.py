@@ -24,7 +24,6 @@ from app.checkup_booking import (
 MESSAGES = {
     "no_consent": "กรุณายินยอมให้เก็บข้อมูลก่อนใช้งาน",
     "not_registered": "กรุณายินยอมและกรอกข้อมูลก่อน",
-    "no_package": "ยังไม่มีแพ็กเกจที่เลือกไว้ กรุณาทำแบบคัดกรองสุขภาพก่อน",
     "already_booked": "คุณมีนัดตรวจสุขภาพอยู่แล้ว หากต้องการเปลี่ยนวัน กรุณายกเลิกนัดเดิมก่อน",
     "bad_session": "ช่วงเวลาไม่ถูกต้อง",
     "fasting_am_only": "รายการตรวจของคุณต้องงดอาหาร จึงเลือกได้เฉพาะช่วงเช้า",
@@ -254,6 +253,23 @@ def needs_of(db, packages: list[dict]) -> tuple[list[str], bool, bool]:
     return codes, blood, fasting
 
 
+# Booking WITHOUT a package (2026-12-19): a patient who has not done the screening, or picked nothing,
+# may still book. Staff choose the package on the day, and almost every checkup package draws blood
+# after fasting, so such a booking is treated as blood + fasting: morning only, fasting/blood prep notes,
+# and it counts like a blood draw. Set these to False to open the afternoon to them as well.
+NO_PACKAGE_NEEDS_BLOOD = True
+NO_PACKAGE_NEEDS_FASTING = True
+
+
+def booking_needs(db, patient) -> tuple[list[dict], list[str], bool, bool]:
+    """(packages, item codes, needs_blood, needs_fasting) the booking is made with; packages may be []."""
+    packages = selected_packages(db, patient)
+    if not packages:
+        return [], [], NO_PACKAGE_NEEDS_BLOOD, NO_PACKAGE_NEEDS_FASTING
+    items, blood, fasting = needs_of(db, packages)
+    return packages, items, blood, fasting
+
+
 # ---------- seats ----------
 def _purge_expired(db, sid, now) -> None:
     db.seat_claims.delete_many({"service_id": sid, "status": "held", "expires_at": {"$lte": now}})
@@ -284,15 +300,12 @@ def _insert_first(db, base: dict, kind: str, keys: list[str]):
 
 def days_for(db, service, patient) -> dict:
     cfg, ov, hol, raw = load_config(db, service)
-    packages = selected_packages(db, patient)
-    if not packages:
-        raise BookingError("no_package")
-    _, blood, fasting = needs_of(db, packages)
+    packages, _, blood, fasting = booking_needs(db, patient)
     now = dbm.now()
     _purge_expired(db, service["_id"], now)
     bookings, holds = load_state(db, service["_id"], cfg)
     opts = day_options(now, bookings, holds, blood, fasting, hol, ov, cfg, owner=str(patient["_id"]))
-    return {"needs_blood": blood, "needs_fasting": fasting,
+    return {"needs_blood": blood, "needs_fasting": fasting, "without_package": not packages,
             "days": [{"date": o.day.isoformat(), "am_available": o.am_available, "pm_available": o.pm_available,
                       "fasting_am_only": o.fasting_am_only} for o in opts],
             "sessions": {s["name"]: s["start"] for s in raw["sessions"]},
@@ -303,10 +316,7 @@ def hold(db, service, patient, day: date, session: str) -> dict:
     """Patient picked a day + session: lock one seat for cfg.hold_ttl (fixed, not extended)."""
     cfg, ov, hol, _ = load_config(db, service)
     sid, pid = service["_id"], patient["_id"]
-    packages = selected_packages(db, patient)
-    if not packages:
-        raise BookingError("no_package")
-    items, blood, fasting = needs_of(db, packages)
+    packages, items, blood, fasting = booking_needs(db, patient)
     now = dbm.now()
     _purge_expired(db, sid, now)
     db.seat_claims.delete_many({"service_id": sid, "patient_id": pid, "status": "held"})   # one hold at a time
