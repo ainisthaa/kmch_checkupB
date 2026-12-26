@@ -382,7 +382,7 @@
   needs_fasting,  // boolean
   item_codes,     // array[string] — snapshot รายการตรวจ
   package_codes,  // array[string] — external_package_code ที่เลือก
-  status,         // "held" | "booked"
+  status,         // "held" | "confirming" (กำลังยืนยัน, ชั่วคราว) | "booked"
   expires_at,     // datetime (เวลาไทยแบบ naive) เฉพาะ held — กติกาใช้ค่านี้ตัดสินว่าล็อกหมดอายุหรือยัง
   expires_utc,    // datetime UTC เฉพาะ held — ให้ TTL index ลบเอกสารทิ้ง (โค้ดไม่พึ่งการลบนี้)
   request_id,     // ref appointment_requests._id — เติมเมื่อ booked

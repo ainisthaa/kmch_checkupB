@@ -77,7 +77,7 @@ seat_claims {                   // ใหม่ — 1 แถว = 1 ที่น
   _id,
   service_id, date, session, seat_no,   // unique index (service_id, date, session, seat_no)
   patient_id, needs_blood,
-  status,           // "held" | "booked"
+  status,           // "held" | "confirming" (กำลังยืนยัน, ชั่วคราว) | "booked"
   expires_at,       // เฉพาะ held → TTL index ลบเอง (ที่นั่งว่างอัตโนมัติ)
   request_id        // เมื่อ booked → appointment_requests._id
 }

@@ -205,6 +205,39 @@ def test_confirm_after_expiry_works_while_a_seat_is_left(c):
     assert c.post("/api/booking/confirm", headers=H(1)).status_code == 200
 
 
+def test_double_confirm_keeps_the_seat(c, monkeypatch):
+    """The patient presses "ยืนยันการนัด" twice: the second press arrives while the first is still running.
+    Before 2026-12-19 the second press failed on the one-active-booking index and then deleted the seat
+    claims of the first press, so the booking was left without a seat and the slot could be sold again."""
+    db, service = c.app.state.db, c.app.state.service
+    join(c, 1)
+    assert c.post("/api/booking/hold", headers=H(1), json={"date": FRI, "session": "AM"}).status_code == 200
+    patient = db.patients.find_one({"line_user_id": "demo-user-1"})
+    real, second = svc.is_bookable_day, []
+
+    def bookable_then_press_again(*a, **kw):              # runs inside the first confirm, before it saves
+        if not second:
+            second.append("pending")
+            try:
+                svc.confirm(db, service, patient)
+                second[0] = "ok"
+            except svc.BookingError as e:
+                second[0] = (e.status, e.code)
+        return real(*a, **kw)
+
+    monkeypatch.setattr(svc, "is_bookable_day", bookable_then_press_again)
+    first = c.post("/api/booking/confirm", headers=H(1))
+    assert first.status_code == 200, first.text
+    assert second == [(409, "confirm_in_progress")]
+    assert db.appointment_requests.count_documents({"active": True}) == 1
+    seat = db.seat_claims.find_one({"kind": "seat"})
+    assert seat and seat["status"] == "booked" and seat["request_id"] == db.appointment_requests.find_one()["_id"]
+    # a press after the first one finished just gets the same booking back
+    again = c.post("/api/booking/confirm", headers=H(1))
+    assert again.status_code == 200 and again.json()["id"] == first.json()["id"]
+    assert db.seat_claims.count_documents({"kind": "seat", "status": "booked"}) == 1
+
+
 def test_admin_confirm_slip_and_patient_cancel(c):
     b = book(c, 1).json()
     assert c.get("/api/admin/bookings").status_code == 401               # admin pages need a login

@@ -31,6 +31,7 @@
 | `full` | 409 | ช่วงนั้นเต็มแล้ว |
 | `no_hold` | 400 | ยังไม่ได้เลือกวัน/ช่วง (หรือที่กันไว้ถูกคนอื่นใช้ไปแล้ว) |
 | `hold_expired_full` | 409 | เกินเวลากันที่นั่งและช่วงนั้นเต็มแล้ว |
+| `confirm_in_progress` | 409 | กดยืนยันซ้ำขณะที่การกดครั้งแรกยังทำงานอยู่ (รอแล้วเรียก `GET /my/booking`) |
 | `no_booking` / `not_found` | 404 | ไม่พบนัด |
 | `too_late` | 409 | ถึงเวลานัดแล้ว ยกเลิกไม่ได้ |
 | `bad_reason` | 400 | รหัสเหตุผลยกเลิกไม่ถูกต้อง |
@@ -79,7 +80,7 @@ frontend ตัดสินหน้าจอจาก `GET /me`: `consented=fal
 | `GET /my/packages` | – | `{packages: Package[], without_package, needs_blood, needs_fasting, notes: string[]}` ถ้ายังไม่มีแพ็กเกจ `packages` ว่าง `without_package: true` และ `needs_*`/`notes` เป็นค่าของการจองแบบไม่มีแพ็กเกจ (เจาะเลือด + งดอาหาร) |
 | `GET /booking/days` | – | ดูด้านล่าง |
 | `POST /booking/hold` | `{date, session}` | `{date, session, expires_at, now}` |
-| `POST /booking/confirm` | – | `Booking` (สถานะ `pending_staff`) |
+| `POST /booking/confirm` | – | `Booking` (สถานะ `pending_staff`) กดซ้ำหลังจองสำเร็จแล้ว ได้นัดเดิมกลับมา (ไม่สร้างใหม่) |
 | `GET /my/booking` | – | `{booking: Booking\|null, last_canceled: {date, session}\|null, cancel_reasons: [{code, label}]}` |
 | `GET /my/booking/slip` | – | ไฟล์รูป (`image/jpeg` หรือ `image/png`) ต้องส่ง header ตัวตน จึงใช้ `<img src>` ตรงๆ ไม่ได้ ให้ fetch เป็น blob |
 | `POST /my/booking/cancel` | `{reason: <code>\|null, wants_reschedule: bool}` | `{canceled: true}` นัด `pending_staff` คืนที่นั่งทันที นัด `confirmed` กันที่นั่งไว้จนเจ้าหน้าที่ยกเลิกใน MEDHIS |
@@ -95,6 +96,7 @@ frontend ตัดสินหน้าจอจาก `GET /me`: `consented=fal
 ```
 - **จองโดยไม่มีแพ็กเกจ (2026-12-19):** ผู้ป่วยที่ยังไม่ได้ทำแบบคัดกรอง หรือไม่ได้เลือกแพ็กเกจ จองได้ เจ้าหน้าที่เลือกแพ็กเกจให้ในวันตรวจ ระบบถือว่า**ต้องเจาะเลือดและงดอาหาร** (แพ็กเกจเกือบทุกตัวเป็นแบบนี้) จึงเลือกได้เฉพาะช่วงเช้าและเห็นข้อความเตรียมตัวเรื่องงดอาหารและเจาะเลือด นัดแบบนี้มี `packages: []`, `items: []`, `without_package: true` ค่าที่ถือว่าเป็นอยู่ที่ `service.py: NO_PACKAGE_NEEDS_BLOOD`, `NO_PACKAGE_NEEDS_FASTING` รหัส error `no_package` เลิกใช้แล้ว
 - `pm_available: false` + `fasting_am_only: true` = ปิดเพราะต้องงดอาหาร (ไม่ใช่เต็ม) ให้แสดงข้อความต่างจาก "เต็ม"
+- **กดยืนยันซ้ำ (2026-12-19):** คำขอแรกที่มาถึงเป็นเจ้าของที่นั่งที่กันไว้คนเดียว คำขอที่มาระหว่างนั้นได้ `confirm_in_progress` (409) คำขอที่มาหลังจองเสร็จได้ `Booking` เดิม (200) ที่นั่งของนัดไม่หายในทุกกรณี
 - เลือกวัน/ช่วงใหม่ = เรียก `hold` ซ้ำ ที่กันไว้เดิมถูกแทน · หลัง `expires_at` ยังเรียก `confirm` ได้ จะสำเร็จถ้าช่วงนั้นยังมีที่
 
 ### หน้าจำลองเว็บคัดกรอง (ชั่วคราว จะถูกลบเมื่อเว็บของทีมเพื่อนพร้อม)

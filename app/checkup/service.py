@@ -11,6 +11,7 @@ import re
 import secrets
 from datetime import date, datetime, time, timedelta, timezone
 
+from pymongo import ReturnDocument
 from pymongo.errors import DuplicateKeyError
 
 from app.checkup import db as dbm
@@ -30,6 +31,7 @@ MESSAGES = {
     "day_not_bookable": "วันนี้จองไม่ได้แล้ว กรุณาเลือกวันอื่น",
     "full": "ช่วงเวลานี้เต็มแล้ว กรุณาเลือกวันหรือช่วงอื่น",
     "no_hold": "ยังไม่ได้เลือกวันและช่วงเวลา",
+    "confirm_in_progress": "กำลังยืนยันนัดอยู่ กรุณารอสักครู่",
     "hold_expired_full": "เกิน 15 นาทีและช่วงเวลานี้เต็มแล้ว กรุณาเลือกวันหรือช่วงใหม่",
     "no_booking": "ไม่พบนัดตรวจสุขภาพ",
     "too_late": "ถึงเวลานัดแล้ว จึงยกเลิกผ่านระบบไม่ได้",
@@ -271,8 +273,15 @@ def booking_needs(db, patient) -> tuple[list[dict], list[str], bool, bool]:
 
 
 # ---------- seats ----------
+# seat_claims.status: "held" (patient picked a slot) -> "confirming" (one confirm request owns it, for a moment)
+# -> "booked". A "confirming" claim counts as taken like a hold and expires like one if that request died.
+CONFIRMING = "confirming"
+CONFIRM_GRACE = timedelta(minutes=2)
+
+
 def _purge_expired(db, sid, now) -> None:
-    db.seat_claims.delete_many({"service_id": sid, "status": "held", "expires_at": {"$lte": now}})
+    db.seat_claims.delete_many({"service_id": sid, "status": {"$in": ["held", CONFIRMING]},
+                                "expires_at": {"$lte": now}})
 
 
 def load_state(db, sid, cfg) -> tuple[list[Booking], list[Hold]]:
@@ -312,8 +321,9 @@ def days_for(db, service, patient) -> dict:
             "hold_ttl_minutes": raw["hold_ttl_minutes"]}
 
 
-def hold(db, service, patient, day: date, session: str) -> dict:
-    """Patient picked a day + session: lock one seat for cfg.hold_ttl (fixed, not extended)."""
+def hold(db, service, patient, day: date, session: str, status: str = "held") -> dict:
+    """Patient picked a day + session: lock one seat for cfg.hold_ttl (fixed, not extended).
+    confirm() passes status=CONFIRMING when it re-holds an expired seat, so no other request can take it."""
     cfg, ov, hol, _ = load_config(db, service)
     sid, pid = service["_id"], patient["_id"]
     packages, items, blood, fasting = booking_needs(db, patient)
@@ -326,7 +336,7 @@ def hold(db, service, patient, day: date, session: str) -> dict:
         raise BookingError(why, 409 if why in ("full", "already_booked") else 400)
     cap, blood_max = capacity(day, session, cfg, ov)
     base = {"service_id": sid, "date": day.isoformat(), "session": session, "patient_id": pid,
-            "status": "held", "expires_at": h.expires_at, "needs_blood": blood, "needs_fasting": fasting,
+            "status": status, "expires_at": h.expires_at, "needs_blood": blood, "needs_fasting": fasting,
             "expires_utc": datetime.now(timezone.utc).replace(tzinfo=None) + cfg.hold_ttl + timedelta(minutes=5),
             "claim_id": secrets.token_hex(8), "item_codes": items,
             "package_codes": [p["external_package_code"] for p in packages]}
@@ -350,13 +360,26 @@ def confirm(db, service, patient) -> dict:
     cfg, ov, hol, _ = load_config(db, service)
     sid, pid = service["_id"], patient["_id"]
     now = dbm.now()
-    seat = db.seat_claims.find_one({"service_id": sid, "patient_id": pid, "status": "held", "kind": "seat"})
+    # Take the hold atomically: if the patient presses twice, only one request gets it (the other sees no
+    # held seat). Every later step works on this request's own claim, so a failure deletes only that.
+    lock = {"$set": {"status": CONFIRMING, "expires_at": now + CONFIRM_GRACE,
+                     "expires_utc": datetime.now(timezone.utc).replace(tzinfo=None) + CONFIRM_GRACE}}
+    seat = db.seat_claims.find_one_and_update(      # returns the claim as it was: its real expires_at
+        {"service_id": sid, "patient_id": pid, "status": "held", "kind": "seat"}, lock)
     if not seat:
+        if db.seat_claims.find_one({"service_id": sid, "patient_id": pid, "status": CONFIRMING,
+                                    "expires_at": {"$gt": now}}):     # a dead request's claim does not block
+            raise BookingError("confirm_in_progress", 409)
+        done = current_booking(db, service, patient)
+        if done:                          # pressed again after the first press finished: same booking back
+            return done
         raise BookingError("no_hold")
+    db.seat_claims.update_many({"claim_id": seat["claim_id"], "kind": "blood"}, lock)
     day = date.fromisoformat(seat["date"])
     if seat["expires_at"] <= now:
+        db.seat_claims.delete_many({"claim_id": seat["claim_id"]})
         try:
-            seat = hold(db, service, patient, day, seat["session"])
+            seat = hold(db, service, patient, day, seat["session"], status=CONFIRMING)
         except BookingError as e:
             raise BookingError("hold_expired_full", 409) if e.code == "full" else e
     if not is_bookable_day(day, now, hol, ov, cfg):
@@ -492,7 +515,7 @@ def occupancy(db, service, days: int = 10) -> list[dict]:
                                               "kind": "seat"}))
             row[s] = {"capacity": cap, "blood_max": bm,
                       "booked": sum(c["status"] == "booked" and not c.get("waiting_medhis_cancel") for c in seats),
-                      "held": sum(c["status"] == "held" for c in seats),
+                      "held": sum(c["status"] in ("held", CONFIRMING) for c in seats),
                       "waiting_medhis_cancel": sum(bool(c.get("waiting_medhis_cancel")) for c in seats),
                       "blood": sum(bool(c["needs_blood"]) for c in seats)}
         out.append(row)

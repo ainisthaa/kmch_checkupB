@@ -553,7 +553,7 @@ out.append(DayOption(day, am, pm, fasting_am_only=needs_fasting))</code></pre>
 
 <h3>9.2 กดยืนยัน: <code>service.confirm()</code></h3>
 <ol>
-<li>หา hold ของผู้ป่วย ไม่มี → <code>no_hold</code></li>
+<li><b>ยึด hold ก่อน</b> ด้วย <code>find_one_and_update</code>: <code>held</code> → <code>confirming</code> (2026-12-19) มีคำขอเดียวที่ทำได้ ถ้าไม่เจอ hold: มีอีกคำขอกำลังยืนยันอยู่ → <code>confirm_in_progress</code> · จองเสร็จไปแล้ว → คืนนัดเดิม · ไม่มีอะไรเลย → <code>no_hold</code> ขั้นต่อไปทั้งหมดลบได้เฉพาะที่นั่งของคำขอนี้ การกดซ้ำจึงไม่ลบที่นั่งของนัดที่สร้างแล้ว</li>
 <li><b>hold หมดอายุแล้ว</b>: เรียก <code>hold()</code> ใหม่ที่วันและช่วงเดิม ถ้ายังว่างก็ได้ต่อ ถ้าเต็มแล้ว → <code>hold_expired_full</code> (ระบบไม่ย้ายวันให้เอง)</li>
 <li>ตรวจซ้ำว่าวันนั้นยังจองได้ (ถ้าเปิดหน้าค้างข้ามคืน วันอาจเลยเส้นตายไปแล้ว) ไม่ได้ → ลบ hold แล้วตอบ <code>day_not_bookable</code></li>
 <li>insert <code>appointment_requests</code> ด้วย <code>status: "pending_staff"</code>, <code>active: true</code>, <code>selection_channel: "miniapp_direct"</code> และ snapshot ของรายการตรวจ/แพ็กเกจ/ต้องงดอาหาร/ต้องเจาะเลือด ณ ตอนจอง</li>
@@ -777,7 +777,7 @@ response.set_cookie(<span class="s">"session_id"</span>, sid, httponly=<span cla
 <tr><td><code>patients</code></td><td>ผู้ป่วย, เจ้าหน้าที่ (HN)</td><td><code>line_user_id</code>, <code>identity_method</code>, <code>hn</code>, <code>full_name</code>, <code>phone</code>, <code>national_id_enc</code></td><td><code>line_user_id</code> unique (partial)</td></tr>
 <tr><td><code>screening_sessions</code></td><td>เรา</td><td><code>token</code>, <code>line_user_id</code>, <code>patient_id</code> (ว่างได้)</td><td><code>token</code> unique</td></tr>
 <tr><td><code>package_screenings</code></td><td><b>เว็บเพื่อน</b> (เราเติมฟิลด์จับคู่)</td><td><code>session_token</code>, <code>external_package_code</code>, <code>screened_at</code> · เราเติม <code>patient_id</code>, <code>health_package_id</code>, <code>booked_appointment_request_id</code></td><td><code>session_token</code></td></tr>
-<tr><td><code>seat_claims</code></td><td>เรา</td><td><code>date</code>, <code>session</code>, <code>kind</code> (seat/blood), <code>slot_key</code>, <code>status</code> (held/booked), <code>claim_id</code>, <code>expires_at</code>, <code>expires_utc</code>, <code>request_id</code>, <code>waiting_medhis_cancel</code></td><td><code>seat_unique</code>, TTL <code>hold_ttl_utc</code></td></tr>
+<tr><td><code>seat_claims</code></td><td>เรา</td><td><code>date</code>, <code>session</code>, <code>kind</code> (seat/blood), <code>slot_key</code>, <code>status</code> (held/confirming/booked), <code>claim_id</code>, <code>expires_at</code>, <code>expires_utc</code>, <code>request_id</code>, <code>waiting_medhis_cancel</code></td><td><code>seat_unique</code>, TTL <code>hold_ttl_utc</code></td></tr>
 <tr><td><code>appointment_requests</code></td><td>เรา, แอดมิน</td><td><code>status</code>, <code>active</code>, <code>requested_datetime</code>, <code>session</code>, <code>item_codes</code>, <code>package_codes</code>, <code>needs_*</code>, <code>slip_image</code>, <code>slip_sent_at</code>, <code>medhis_keyed_at</code>, <code>canceled_at</code>, <code>cancel_reason</code>, <code>cancel_hours_before</code>, <code>medhis_cancel_needed</code>, <code>medhis_canceled_at</code></td><td><code>one_active_booking</code> (partial)</td></tr>
 <tr><td><code>admins</code></td><td>seed</td><td><code>username</code>, <code>password_hash</code>, <code>role</code></td><td><code>username</code> unique</td></tr>
 <tr><td><code>line_outbox</code></td><td>เรา</td><td>ข้อความที่รอส่ง LINE (ยังไม่มีตัวส่ง)</td><td>-</td></tr>
@@ -832,7 +832,7 @@ response.set_cookie(<span class="s">"session_id"</span>, sid, httponly=<span cla
 <tr><td><code>no_consent</code> / <code>not_registered</code></td><td>403</td><td>ยังไม่ยินยอม / ยังไม่กรอกตัวตน</td></tr>
 <tr><td><code>already_booked</code></td><td>409</td><td>มีนัดอยู่แล้ว</td></tr>
 <tr><td><code>full</code> / <code>hold_expired_full</code></td><td>409</td><td>ช่วงนั้นเต็ม / hold หมดเวลาและเต็มแล้ว</td></tr>
-<tr><td><code>fasting_am_only</code>, <code>day_not_bookable</code>, <code>bad_session</code>, <code>no_hold</code>, <code>bad_reason</code>, <code>bad_input</code>, <code>bad_token</code></td><td>400</td><td>ข้อมูลไม่ผ่านกติกา</td></tr>
+<tr><td><code>confirm_in_progress</code> (409), <code>fasting_am_only</code>, <code>day_not_bookable</code>, <code>bad_session</code>, <code>no_hold</code>, <code>bad_reason</code>, <code>bad_input</code>, <code>bad_token</code></td><td>400</td><td>ข้อมูลไม่ผ่านกติกา</td></tr>
 <tr><td><code>too_late</code> / <code>not_pending</code></td><td>409</td><td>เลยเวลายกเลิก / นัดไม่ได้รอเจ้าหน้าที่แล้ว</td></tr>
 <tr><td><code>no_booking</code> / <code>no_slip</code></td><td>404</td><td>ไม่พบนัด / ยังไม่มีใบนัด</td></tr>
 <tr><td><code>not_logged_in</code> / <code>bad_login</code></td><td>401</td><td>ฝั่งเจ้าหน้าที่</td></tr>
@@ -916,14 +916,14 @@ useEffect(() => {
 <!-- 17 -->
 <section id="tests">
 <h2><span class="no">17</span>เทสต์</h2>
-<pre><code>.venv/bin/python -m pytest -q                         <span class="c"># 58 ผ่าน 1 ข้าม (ข้อที่ต้องใช้ Mongo จริง)</span>
+<pre><code>.venv/bin/python -m pytest -q                         <span class="c"># 59 ผ่าน 1 ข้าม (ข้อที่ต้องใช้ Mongo จริง)</span>
 CHECKUP_TEST_MONGO_URL=mongodb://localhost:27017 \
-  .venv/bin/python -m pytest tests/test_checkup_api.py -q   <span class="c"># 14 ข้อ กับ Mongo จริง</span></code></pre>
+  .venv/bin/python -m pytest tests/test_checkup_api.py -q   <span class="c"># 15 ข้อ กับ Mongo จริง</span></code></pre>
 <div class="tw"><table>
 <thead><tr><th>ไฟล์</th><th>ทดสอบอะไร</th><th>ตัวอย่างชื่อเทสต์</th></tr></thead>
 <tbody>
 <tr><td><code>test_checkup_booking.py</code> (21)</td><td>กติกาใน <code>checkup_booking.py</code> ไม่ใช้ DB</td><td><code>test_lead_time_is_booking_day_plus_two_working_days</code>, <code>test_fasting_patient_can_only_pick_am</code>, <code>test_many_people_never_overbook_when_holding</code>, <code>test_staff_confirm_then_cancel_flags_medhis</code></td></tr>
-<tr><td><code>test_checkup_api.py</code> (14)</td><td>ผ่าน HTTP จริงด้วย <code>TestClient</code> ตั้งแต่คัดกรองจนยกเลิก</td><td><code>test_screening_first_then_consent_then_identity</code>, <code>test_booking_without_a_package</code>, <code>test_session_capacity_and_pm_blood_quota</code>, <code>test_admin_confirm_slip_and_patient_cancel</code>, <code>test_seat_of_a_confirmed_booking_waits_for_the_medhis_cancel</code>, <code>test_holidays_fill_themselves_in_for_the_next_year</code>, <code>test_concurrent_holds_never_overbook</code></td></tr>
+<tr><td><code>test_checkup_api.py</code> (15)</td><td>ผ่าน HTTP จริงด้วย <code>TestClient</code> ตั้งแต่คัดกรองจนยกเลิก</td><td><code>test_screening_first_then_consent_then_identity</code>, <code>test_booking_without_a_package</code>, <code>test_session_capacity_and_pm_blood_quota</code>, <code>test_double_confirm_keeps_the_seat</code>, <code>test_admin_confirm_slip_and_patient_cancel</code>, <code>test_seat_of_a_confirmed_booking_waits_for_the_medhis_cancel</code>, <code>test_holidays_fill_themselves_in_for_the_next_year</code>, <code>test_concurrent_holds_never_overbook</code></td></tr>
 <tr><td><code>test_checkup_slots.py</code></td><td>รุ่นสล็อต 10 นาทีเดิม (ไม่ได้ใช้แล้ว)</td><td>เก็บไว้เทียบ</td></tr>
 </tbody></table></div>
 <ul>

@@ -48,7 +48,7 @@
 | `web/src/Screening.jsx` | **หน้าจำลอง**เว็บคัดกรอง |
 | `web/src/Admin.jsx` | หน้าเจ้าหน้าที่ |
 | `web/src/api.js` | ตัวเรียก API และตัวตนสาธิตของผู้ป่วย |
-| `tests/test_checkup_api.py` | เทสต์ทั้ง flow ผ่าน API (14 ข้อ) |
+| `tests/test_checkup_api.py` | เทสต์ทั้ง flow ผ่าน API (15 ข้อ) |
 | `tests/test_checkup_booking.py` | เทสต์กติกา (21 ข้อ) |
 
 ## 4. กติกา → โค้ด (แก้ตรงไหนเมื่อกติกาเปลี่ยน)
