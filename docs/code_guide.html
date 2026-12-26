@@ -661,9 +661,10 @@ out.append(DayOption(day, am, pm, fasting_am_only=needs_fasting))</code></pre>
 <tr><td><code>PKG_U30</code> อายุน้อยกว่า 30</td><td>800</td><td>พื้นฐาน 8 รายการ + LFT, URIC, CHOLESTEROL</td></tr>
 <tr><td><code>PKG_30_39</code> อายุ 30–39</td><td>1,250</td><td>พื้นฐาน + LFT, URIC, LIPID</td></tr>
 <tr><td><code>PKG_40_49</code> อายุ 40–49</td><td>2,500</td><td>พื้นฐาน + LFT, URIC, LIPID, STOOL_OB, EKG, US_UPPER_ABD</td></tr>
+<tr><td><code>PKG_50_UP</code> อายุ 50 ปีขึ้นไป (2026-12-26)</td><td>6,500</td><td>ตามประกาศโรงพยาบาล K1703004 21 รายการ: พื้นฐาน + HBA1C, LIPID, LFT (ตับรวม), URIC, STOOL_OB, EKG, US_UPPER_ABD, ELECTROLYTE, HBSAG, ANTI_HBS, AFP, CEA, BMD</td></tr>
 <tr><td><code>PKG_EKG</code>, <code>PKG_THYROID</code></td><td>ไม่ระบุ</td><td>รายการเสริม</td></tr>
 </tbody></table></div>
-<p>พื้นฐาน = PHYSICAL, VA, CXR, CBC, FBS, URINE, STOOL, KIDNEY เพราะมี FBS (น้ำตาล) ซึ่งต้องงดอาหาร <b>ทั้ง 3 แพ็กเกจหลักจึงจองได้แค่ช่วงเช้า</b> ตามค่าปัจจุบัน</p>
+<p>พื้นฐาน = PHYSICAL, VA, CXR, CBC, FBS, URINE, STOOL, KIDNEY เพราะมี FBS (น้ำตาล) ซึ่งต้องงดอาหาร <b>ทั้ง 4 แพ็กเกจหลักจึงจองได้แค่ช่วงเช้า</b> ตามค่าปัจจุบัน</p>
 <div class="box warn"><p><b>ยังเป็นร่าง:</b> ธงงดอาหาร/เจาะเลือดมาจาก <code>ITEM_FLAGS</code> ใน <code>app/checkup_slots.py</code> และข้อความเตรียมตัวใน <code>seed.DEFAULT_CONFIG["notes"]</code> พยาบาลต้องยืนยันก่อนใช้จริง แก้ข้อความเตรียมตัวได้ที่หน้าแอดมิน แต่ธงต้องแก้ในโค้ดหรือในฐานข้อมูล</p></div>
 <p><b>seed ไม่ทับข้อมูลเดิม:</b> <code>seed()</code> ใช้ <code>$setOnInsert</code> ทุกที่ รีสตาร์ทเซิร์ฟเวอร์กี่ครั้งค่าที่เจ้าหน้าที่แก้ไว้ก็ไม่หาย แต่ก็แปลว่าแก้ค่าใน <code>seed.py</code> แล้วฐานข้อมูลเดิมจะไม่เปลี่ยนตาม</p>
 <p><b>หน้าแทนเว็บเพื่อน</b> (<code>Screening.jsx</code>) ดึง <code>GET /screening/catalog</code> ให้ติ๊กแพ็กเกจ แล้วส่ง <code>POST /screening/mock</code> ซึ่งเรียก <code>record_screening()</code> เขียนแถวแบบเดียวกับที่เว็บเพื่อนจะเขียน ลบทิ้งได้เมื่อเว็บจริงพร้อม</p>
@@ -916,14 +917,14 @@ useEffect(() => {
 <!-- 17 -->
 <section id="tests">
 <h2><span class="no">17</span>เทสต์</h2>
-<pre><code>.venv/bin/python -m pytest -q                         <span class="c"># 59 ผ่าน 1 ข้าม (ข้อที่ต้องใช้ Mongo จริง)</span>
+<pre><code>.venv/bin/python -m pytest -q                         <span class="c"># 60 ผ่าน 1 ข้าม (ข้อที่ต้องใช้ Mongo จริง)</span>
 CHECKUP_TEST_MONGO_URL=mongodb://localhost:27017 \
-  .venv/bin/python -m pytest tests/test_checkup_api.py -q   <span class="c"># 15 ข้อ กับ Mongo จริง</span></code></pre>
+  .venv/bin/python -m pytest tests/test_checkup_api.py -q   <span class="c"># 16 ข้อ กับ Mongo จริง</span></code></pre>
 <div class="tw"><table>
 <thead><tr><th>ไฟล์</th><th>ทดสอบอะไร</th><th>ตัวอย่างชื่อเทสต์</th></tr></thead>
 <tbody>
 <tr><td><code>test_checkup_booking.py</code> (21)</td><td>กติกาใน <code>checkup_booking.py</code> ไม่ใช้ DB</td><td><code>test_lead_time_is_booking_day_plus_two_working_days</code>, <code>test_fasting_patient_can_only_pick_am</code>, <code>test_many_people_never_overbook_when_holding</code>, <code>test_staff_confirm_then_cancel_flags_medhis</code></td></tr>
-<tr><td><code>test_checkup_api.py</code> (15)</td><td>ผ่าน HTTP จริงด้วย <code>TestClient</code> ตั้งแต่คัดกรองจนยกเลิก</td><td><code>test_screening_first_then_consent_then_identity</code>, <code>test_booking_without_a_package</code>, <code>test_session_capacity_and_pm_blood_quota</code>, <code>test_double_confirm_keeps_the_seat</code>, <code>test_admin_confirm_slip_and_patient_cancel</code>, <code>test_seat_of_a_confirmed_booking_waits_for_the_medhis_cancel</code>, <code>test_holidays_fill_themselves_in_for_the_next_year</code>, <code>test_concurrent_holds_never_overbook</code></td></tr>
+<tr><td><code>test_checkup_api.py</code> (16)</td><td>ผ่าน HTTP จริงด้วย <code>TestClient</code> ตั้งแต่คัดกรองจนยกเลิก</td><td><code>test_screening_first_then_consent_then_identity</code>, <code>test_booking_without_a_package</code>, <code>test_package_50_up_from_the_hospital_list</code>, <code>test_session_capacity_and_pm_blood_quota</code>, <code>test_double_confirm_keeps_the_seat</code>, <code>test_admin_confirm_slip_and_patient_cancel</code>, <code>test_seat_of_a_confirmed_booking_waits_for_the_medhis_cancel</code>, <code>test_holidays_fill_themselves_in_for_the_next_year</code>, <code>test_concurrent_holds_never_overbook</code></td></tr>
 <tr><td><code>test_checkup_slots.py</code></td><td>รุ่นสล็อต 10 นาทีเดิม (ไม่ได้ใช้แล้ว)</td><td>เก็บไว้เทียบ</td></tr>
 </tbody></table></div>
 <ul>

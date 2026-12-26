@@ -230,12 +230,18 @@ ITEM_FLAGS: dict[str, tuple[bool, bool]] = {
     "URINE": (False, False), "STOOL": (False, False), "STOOL_OB": (False, False),
     "EKG": (False, False), "STRESS_TEST": (False, False), "ECHO": (False, False),
     "THINPREP": (False, False),
+    # added 2026-12-26 for the 50+ programme (hospital list K1703004): one code per test on that list
+    "HBSAG": (True, False), "ANTI_HBS": (True, False), "AFP": (True, False), "CEA": (True, False),
+    "BMD": (False, False),
 }
 _BASE = ["PHYSICAL", "VA", "CXR", "CBC", "FBS", "URINE", "STOOL", "KIDNEY"]
 PACKAGES: dict[str, list[str]] = {
     "U30": _BASE + ["LFT", "URIC", "CHOLESTEROL"],
     "30_39": _BASE + ["LFT", "URIC", "LIPID"],
     "40_49": _BASE + ["LFT", "URIC", "LIPID", "STOOL_OB", "EKG", "US_UPPER_ABD"],
+    # K1703004 อายุ 50 ปีขึ้นไป (6,500 บาท, 21 รายการ); LFT here is the full liver panel
+    "50_UP": _BASE + ["HBA1C", "LIPID", "LFT", "URIC", "STOOL_OB", "EKG", "US_UPPER_ABD", "ELECTROLYTE",
+                      "HBSAG", "ANTI_HBS", "AFP", "CEA", "BMD"],
 }
 
 

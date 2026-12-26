@@ -145,6 +145,17 @@ def test_fasting_package_flow(c):
     assert code(c.post("/api/booking/hold", headers=H(1), json={"date": TUE, "session": "AM"})) == "already_booked"
 
 
+def test_package_50_up_from_the_hospital_list(c):
+    """K1703004 (added 2026-12-26): 6,500 baht, the 21 tests of the hospital list, fasting -> morning only."""
+    pkg = next(p for p in c.get("/api/screening/catalog").json() if p["code"] == "PKG_50_UP")
+    assert pkg["price"] == 6500 and len(pkg["items"]) == 21
+    book_50 = book(c, 1, codes=("PKG_50_UP",)).json()
+    assert book_50["session"] == "AM" and book_50["packages"] == ["โปรแกรมตรวจสุขภาพ อายุ 50 ปีขึ้นไป"]
+    assert len(book_50["items"]) == 21
+    join(c, 2, ("PKG_50_UP",))
+    assert code(c.post("/api/booking/hold", headers=H(2), json={"date": FRI, "session": "PM"})) == "fasting_am_only"
+
+
 def test_booking_without_a_package(c):
     """2026-12-19: no screening / no package is allowed; treated as blood + fasting (morning only)."""
     assert c.post("/api/consent", headers=H(5), json={"consent": True}).status_code == 200
